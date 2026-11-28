@@ -35,7 +35,7 @@ Por terminal (Windows): `gradlew.bat assembleDebug` → `app/build/outputs/apk/d
 | 6 | Detalle (mockup 02) | ✅ |
 | 7 | Extras: reintentar comprobación, filtro, sin conexión | ✅ |
 | 8 | Calidad | ✅ |
-| 9 | Pruebas en AVD | ⏳ |
+| 9 | Pruebas en AVD | ✅ (API 26 + API 33) |
 | 10 | Entrega | ⏳ |
 
 ## Uso de IA
