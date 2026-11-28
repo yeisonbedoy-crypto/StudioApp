@@ -26,7 +26,8 @@ class SitioRepository(private val sitioDao: SitioDao) {
     suspend fun borrar(sitio: SitioEntity) = sitioDao.borrar(sitio)
 
     /**
-     * Guarda el resultado de una comprobación (Sprint 7): estado, ms y hora.
+     * Guarda el resultado de una comprobación (Sprint 7): estado, ms, hora y, desde el Sprint 11,
+     * la caducidad del SSL leída del certificado.
      *
      * Vuelve a leer el sitio de Room antes de escribir para no pisar cambios hechos mientras
      * se comprobaba (por ejemplo, si el usuario marcó favorito durante la petición).
@@ -41,7 +42,10 @@ class SitioRepository(private val sitioDao: SitioDao) {
         val actualizado = actual.copy(
             estado = resultado.estado,
             tiempoRespuestaMs = resultado.tiempoMs,
-            ultimaComprobacion = ahora
+            ultimaComprobacion = ahora,
+            // Sprint 11: si se pudo leer el certificado se usa esa fecha; si no (http://, error),
+            // se conserva la que había, que puede haberse escrito a mano en el formulario.
+            sslCaducaEpochDay = resultado.sslCaducaEpochDay ?: actual.sslCaducaEpochDay
         )
         sitioDao.actualizar(actualizado)
         return actualizado

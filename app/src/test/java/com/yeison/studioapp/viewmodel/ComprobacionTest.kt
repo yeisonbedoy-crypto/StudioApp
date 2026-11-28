@@ -63,6 +63,26 @@ class ComprobacionTest {
     }
 
     @Test
+    fun registrarComprobacion_conFechaSsl_laGuarda() = runTest {
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 90, sslCaducaEpochDay = 20_500L))
+        assertEquals(20_500L, repo.obtenerPorId(1)!!.sslCaducaEpochDay)
+    }
+
+    @Test
+    fun registrarComprobacion_sinFechaSsl_conservaLaAnterior() = runTest {
+        repo.actualizar(repo.obtenerPorId(1)!!.copy(sslCaducaEpochDay = 19_000L))   // escrita a mano
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 90, sslCaducaEpochDay = null))
+        assertEquals(19_000L, repo.obtenerPorId(1)!!.sslCaducaEpochDay)
+    }
+
+    @Test
+    fun aEpochDay_convierteLaFechaDelCertificado() {
+        // 2027-03-15T23:59:59Z → el día 15 de marzo de 2027 en UTC
+        val fecha = java.util.Date.from(java.time.Instant.parse("2027-03-15T23:59:59Z"))
+        assertEquals(java.time.LocalDate.of(2027, 3, 15).toEpochDay(), HttpComprobadorSitio.aEpochDay(fecha))
+    }
+
+    @Test
     fun registrarComprobacion_deUnSitioBorrado_devuelveNull() = runTest {
         assertNull(repo.registrarComprobacion(999, ResultadoComprobacion(EstadoSitio.OK, 10)))
     }
