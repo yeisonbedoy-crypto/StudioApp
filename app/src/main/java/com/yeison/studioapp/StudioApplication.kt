@@ -1,6 +1,7 @@
 package com.yeison.studioapp
 
 import android.app.Application
+import androidx.room.withTransaction
 import com.yeison.studioapp.data.local.AppDatabase
 import com.yeison.studioapp.data.network.ComprobadorSitio
 import com.yeison.studioapp.data.network.Conectividad
@@ -25,7 +26,17 @@ class StudioApplication : Application() {
 
     val database: AppDatabase by lazy { AppDatabase.getInstance(this) }
 
-    val sitioRepository: SitioRepository by lazy { SitioRepository(database.sitioDao()) }
+    /**
+     * Sprint 11: el repositorio recibe también el DAO del historial y la forma de abrir una
+     * transacción (`withTransaction`, de room-ktx), para guardar comprobación + sitio a la vez.
+     */
+    val sitioRepository: SitioRepository by lazy {
+        SitioRepository(
+            sitioDao = database.sitioDao(),
+            comprobacionDao = database.comprobacionDao(),
+            transaccion = { bloque -> database.withTransaction { bloque() } }
+        )
+    }
 
     /** Comprueba los sitios por HTTP (Sprint 7). */
     val comprobador: ComprobadorSitio by lazy { HttpComprobadorSitio() }

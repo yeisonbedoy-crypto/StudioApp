@@ -28,13 +28,14 @@ class ComprobacionTest {
     val mainRule = MainDispatcherRule()
 
     private lateinit var repo: SitioRepository
+    private val historial = FakeComprobacionDao()
     private val red = FakeConectividad()
     private val comprobador = FakeComprobador()
 
     @Before
     fun preparar() = runTest {
         val dao = FakeSitioDao()
-        repo = SitioRepository(dao)
+        repo = SitioRepository(dao, historial)
         dao.insertar(SitioEntity(nombre = "uno.com", url = "https://uno.com", monitorizado = true))
         dao.insertar(SitioEntity(nombre = "dos.com", url = "https://dos.com", monitorizado = true))
         dao.insertar(SitioEntity(nombre = "pausado.com", url = "https://pausado.com", monitorizado = false))
@@ -80,6 +81,43 @@ class ComprobacionTest {
         // 2027-03-15T23:59:59Z → el día 15 de marzo de 2027 en UTC
         val fecha = java.util.Date.from(java.time.Instant.parse("2027-03-15T23:59:59Z"))
         assertEquals(java.time.LocalDate.of(2027, 3, 15).toEpochDay(), HttpComprobadorSitio.aEpochDay(fecha))
+    }
+
+    // ---------- Uptime (Sprint 11) ----------
+
+    @Test
+    fun calcularUptime_porcentajeDeRespondidas() {
+        assertEquals(75.0, SitioRepository.calcularUptime(respondidas = 3, total = 4)!!, 0.001)
+        assertNull(SitioRepository.calcularUptime(respondidas = 0, total = 0))
+    }
+
+    @Test
+    fun registrarComprobacion_guardaHistorialYRecalculaUptime() = runTest {
+        val dia = SitioRepository.VENTANA_UPTIME_MS / 30
+        val ahora = 100 * dia
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 90), ahora = ahora - 2 * dia)
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.LENTO, 1_500), ahora = ahora - dia)
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.CAIDO, null), ahora = ahora)
+
+        assertEquals(3, historial.filas.size)
+        assertEquals(66.67, repo.obtenerPorId(1)!!.uptime30d!!, 0.01)   // 2 de 3 respondieron
+        assertEquals(3, repo.contarComprobaciones(1, ahora))
+    }
+
+    @Test
+    fun registrarComprobacion_olvidaLasDeHaceMasDe30Dias() = runTest {
+        val dia = SitioRepository.VENTANA_UPTIME_MS / 30
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.CAIDO, null), ahora = 0)
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 80), ahora = 40 * dia)
+
+        assertEquals(1, historial.filas.size)                          // la caída antigua se purgó
+        assertEquals(100.0, repo.obtenerPorId(1)!!.uptime30d!!, 0.001)
+    }
+
+    @Test
+    fun registrarComprobacion_deUnSitioBorrado_noGuardaHistorial() = runTest {
+        repo.registrarComprobacion(999, ResultadoComprobacion(EstadoSitio.OK, 10))
+        assertTrue(historial.filas.isEmpty())
     }
 
     @Test
