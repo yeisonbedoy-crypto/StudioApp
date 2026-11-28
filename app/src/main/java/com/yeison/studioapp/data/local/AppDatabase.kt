@@ -45,7 +45,10 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     NOMBRE_BD
-                ).build().also { INSTANCE = it }
+                )
+                    .addCallback(DatosEjemplo)   // precarga los sitios de los mockups la primera vez
+                    .build()
+                    .also { INSTANCE = it }
             }
     }
 }
