@@ -26,6 +26,7 @@ import com.yeison.studioapp.ui.theme.EstadoAmbar
 import com.yeison.studioapp.ui.theme.EstadoGris
 import com.yeison.studioapp.ui.theme.EstadoRojo
 import com.yeison.studioapp.ui.theme.EstadoVerde
+import com.yeison.studioapp.ui.theme.GrisSuave
 import com.yeison.studioapp.ui.theme.RojoSuave
 import com.yeison.studioapp.ui.theme.VerdeSuave
 
@@ -42,7 +43,7 @@ fun fondoEstado(estado: EstadoSitio): Color = when (estado) {
     EstadoSitio.OK -> VerdeSuave
     EstadoSitio.LENTO -> AmbarSuave
     EstadoSitio.CAIDO -> RojoSuave
-    EstadoSitio.DESCONOCIDO -> Color(0xFFF1F3F5)
+    EstadoSitio.DESCONOCIDO -> GrisSuave
 }
 
 /** Texto del estado (en strings.xml). */

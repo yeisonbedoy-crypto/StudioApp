@@ -1,6 +1,5 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <string name="app_name" translatable="false">StudioApp</string>
-    <string name="app_subtitulo">Estado de tus sitios web en un vistazo</string>
 
     <!-- Drawer (menú lateral) -->
     <string name="drawer_iniciales" translatable="false">YB</string>
@@ -22,15 +21,18 @@
     <plurals name="panel_actualizado_hace">
         <item quantity="one">Actualizado hace %d min</item>
         <item quantity="other">Actualizado hace %d min</item>
+        <item quantity="many">Actualizado hace %d min</item>
     </plurals>
     <string name="chip_ok">%1$d OK</string>
     <plurals name="chip_caidas">
         <item quantity="one">%d caída</item>
         <item quantity="other">%d caídas</item>
+        <item quantity="many">%d caídas</item>
     </plurals>
     <plurals name="chip_avisos">
         <item quantity="one">%d aviso SSL</item>
         <item quantity="other">%d avisos SSL</item>
+        <item quantity="many">%d avisos SSL</item>
     </plurals>
     <string name="label_buscar">Buscar sitio</string>
     <string name="label_solo_caidos">Solo caídos</string>
@@ -46,15 +48,18 @@
     <plurals name="tarjeta_ssl_caduca">
         <item quantity="one">SSL caduca en %d día</item>
         <item quantity="other">SSL caduca en %d días</item>
+        <item quantity="many">SSL caduca en %d días</item>
     </plurals>
     <plurals name="tarjeta_dominio_caduca">
         <item quantity="one">Dominio caduca en %d día</item>
         <item quantity="other">Dominio caduca en %d días</item>
+        <item quantity="many">Dominio caduca en %d días</item>
     </plurals>
     <string name="tarjeta_ssl_caducado">SSL caducado</string>
     <plurals name="tarjeta_ssl_dias">
         <item quantity="one">SSL %d día</item>
         <item quantity="other">SSL %d días</item>
+        <item quantity="many">SSL %d días</item>
     </plurals>
     <string name="tarjeta_deploy">deploy %1$s</string>
     <string name="separador_punto" translatable="false">" · "</string>
@@ -86,7 +91,6 @@
     <string name="ayuda_deploy">Versión o referencia, p. ej. v1.4.2</string>
     <string name="label_monitorizar">Monitorizar este sitio</string>
     <string name="ayuda_monitorizar">Si lo desmarcas, el sitio se guarda pero no se comprueba.</string>
-    <string name="error_nombre">El nombre es obligatorio</string>
     <string name="error_url">La URL debe empezar por https:// e incluir un dominio</string>
     <string name="error_fecha">Fecha no válida. Usa AAAA-MM-DD</string>
     <string name="form_campos_obligatorios">* Campos obligatorios</string>
@@ -116,6 +120,7 @@
     <plurals name="valor_dias">
         <item quantity="one">%d día</item>
         <item quantity="other">%d días</item>
+        <item quantity="many">%d días</item>
     </plurals>
     <string name="detalle_aviso_datos">Los datos pueden estar desactualizados si el teléfono no tiene conexión.</string>
     <string name="detalle_ultima_comprobacion">Última comprobación: %1$s</string>
@@ -130,11 +135,11 @@
     <string name="btn_reintentar">Reintentar comprobación</string>
     <string name="btn_comprobando">Comprobando…</string>
     <string name="cd_comprobar_todos">Comprobar ahora los sitios monitorizados</string>
-    <string name="sin_conexion_titulo">Sin conexión</string>
     <string name="sin_conexion_sin_datos">Sin conexión. Mostramos la última copia guardada.</string>
     <plurals name="sin_conexion_hace">
         <item quantity="one">Sin conexión. Mostramos la última copia guardada, de hace %d min.</item>
         <item quantity="other">Sin conexión. Mostramos la última copia guardada, de hace %d min.</item>
+        <item quantity="many">Sin conexión. Mostramos la última copia guardada, de hace %d min.</item>
     </plurals>
     <string name="detalle_sin_conexion">Sin conexión: no se puede comprobar ahora. Los datos mostrados son los últimos guardados.</string>
 
@@ -150,7 +155,6 @@
     <!-- Accesibilidad (contentDescription) -->
     <string name="cd_abrir_menu">Abrir menú</string>
     <string name="cd_volver">Volver</string>
-    <string name="cd_avatar">Avatar del autor</string>
     <string name="cd_nuevo_sitio">Añadir sitio</string>
     <string name="cd_favorito">Marcar como favorito</string>
     <string name="cd_quitar_favorito">Quitar de favoritos</string>

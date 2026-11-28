@@ -21,6 +21,8 @@ val EstadoGris = Color(0xFF868E96)         // sin comprobar
 val VerdeSuave = Color(0xFFDCFCE7)
 val RojoSuave = Color(0xFFFEE2E2)
 val AmbarSuave = Color(0xFFFEF3C7)
+val GrisSuave = Color(0xFFF1F3F5)          // etiqueta "Sin comprobar"
+val TextoAviso = Color(0xFF7C2D12)         // texto oscuro sobre el fondo ámbar (buen contraste)
 
 // Variante oscura (mismas variables de la maqueta en modo oscuro)
 val AzulPrimarioOscuro = Color(0xFF8FA6FF)

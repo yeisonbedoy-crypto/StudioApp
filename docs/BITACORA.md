@@ -526,3 +526,41 @@ Dar a la app su función real: comprobar si los sitios responden (botón ↻ del
 - *¿Dónde se hace la petición de red y por qué no bloquea la app?* En `HttpComprobadorSitio.comprobar`, dentro de `withContext(Dispatchers.IO)`. El ViewModel la llama desde `viewModelScope.launch`; mientras tanto el hilo principal sigue pintando la interfaz.
 - *¿Cómo comprobáis varios sitios a la vez?* Con `async` (una corrutina por sitio) y `awaitAll()`, dentro de `coroutineScope`: si el ViewModel se destruye, se cancelan todas.
 - *¿Cómo sabe la app que no hay conexión?* `ConnectivityManager` avisa con un callback; `callbackFlow` lo convierte en un `Flow<Boolean>` y `awaitClose` da de baja el callback cuando nadie lo escucha.
+
+
+---
+
+## Sprint 8 · Calidad
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/8-calidad` · **Criterios de la rúbrica:** 4 (recursos externalizados) y 5 (código limpio)
+
+### Objetivo
+Revisar el proyecto antes de las pruebas finales: textos y colores fijos, recursos sin usar, avisos de Lint y modo oscuro.
+
+### Revisiones
+| Revisión | Cómo | Resultado |
+|---|---|---|
+| Textos literales en la UI | `grep 'Text("'` y `contentDescription = "` | **0** |
+| Colores fijos fuera del tema | `grep 'Color(0x'` fuera de `ui/theme` | 4 → **0** (movidos a `Color.kt`) |
+| Android Lint | `gradlew lintDebug` | **0 errores**. Avisos corregidos: 5 recursos sin usar, 2 falsas erratas, 8 plurales incompletos |
+| Modo oscuro | `adb shell cmd uimode night yes` | Legible y coherente |
+| Tests | Instrumentados + unitarios | **7/7 + 27/27** en verde |
+
+### Qué se hizo
+| Cambio | Commit |
+|---|---|
+| Quitar 4 textos sin usar; `roundIcon` en el Manifest; `tools:locale="es"`; forma `many` en los 8 `plurals` | `chore(res): limpiar recursos y declarar el idioma de los textos` |
+| `TextoAviso` y `GrisSuave` al tema | `refactor(ui): mover los colores fijos al tema` |
+
+### Decisiones
+- **`tools:locale="es"`** le dice a Lint que los textos están en español: deja de marcar "Autor" como errata de "Author" y aplica las reglas de plurales del español.
+- **Plural `many`:** las reglas CLDR actuales del español distinguen `one`, `many` (números muy grandes, p. ej. "1 000 000 de días") y `other`. Se añade con el mismo texto que `other`.
+- **No se actualizan dependencias** aunque Lint lo sugiere (AGP 9.5.3, Compose BOM 2026.11.01, Lifecycle 2.11.1, Kotlin 2.4.21). Todo está probado con las versiones actuales y cambiarlas justo antes de la entrega es un riesgo sin beneficio para la rúbrica. Queda anotado como mejora.
+
+### Verificación
+- [x] Lint: solo quedan avisos de versiones nuevas (decisión anterior).
+- [x] `SitioDaoTest` 7/7 en API 33 y 27/27 tests unitarios.
+
+![Informe de Lint](capturas/tests/sprint8_lint.png)
+
+![Modo oscuro](capturas/app/sprint8_api33_modo_oscuro.png)

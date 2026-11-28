@@ -51,6 +51,7 @@ import com.yeison.studioapp.ui.components.EtiquetaEstado
 import com.yeison.studioapp.ui.components.MetricaCard
 import com.yeison.studioapp.ui.components.StudioTopBar
 import com.yeison.studioapp.ui.theme.AmbarSuave
+import com.yeison.studioapp.ui.theme.TextoAviso
 import com.yeison.studioapp.ui.theme.EstadoAmbar
 import com.yeison.studioapp.ui.theme.EstadoRojo
 import com.yeison.studioapp.util.Formatos
@@ -273,14 +274,14 @@ private fun AvisoDatos(sitio: SitioEntity, hayConexion: Boolean) {
             text = stringResource(if (hayConexion) R.string.detalle_aviso_datos else R.string.detalle_sin_conexion),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (hayConexion) FontWeight.Normal else FontWeight.SemiBold,
-            color = Color(0xFF7C2D12)
+            color = TextoAviso
         )
         sitio.ultimaComprobacion?.let {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.detalle_ultima_comprobacion, Formatos.fechaHora(it)),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF7C2D12)
+                color = TextoAviso
             )
         }
     }

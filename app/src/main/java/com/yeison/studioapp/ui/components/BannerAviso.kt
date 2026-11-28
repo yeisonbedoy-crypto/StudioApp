@@ -9,12 +9,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.yeison.studioapp.ui.theme.AmbarSuave
-
-/** Texto oscuro sobre el fondo ámbar del aviso (contraste suficiente para leerse bien). */
-val TextoAviso = Color(0xFF7C2D12)
+import com.yeison.studioapp.ui.theme.TextoAviso
 
 /**
  * Caja ámbar de aviso, como la de los mockups 02 y 05
