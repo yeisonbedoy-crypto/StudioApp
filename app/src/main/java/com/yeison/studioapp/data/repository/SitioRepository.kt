@@ -2,6 +2,7 @@ package com.yeison.studioapp.data.repository
 
 import com.yeison.studioapp.data.local.SitioDao
 import com.yeison.studioapp.data.local.SitioEntity
+import com.yeison.studioapp.data.network.ResultadoComprobacion
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -23,4 +24,26 @@ class SitioRepository(private val sitioDao: SitioDao) {
     suspend fun actualizar(sitio: SitioEntity) = sitioDao.actualizar(sitio)
 
     suspend fun borrar(sitio: SitioEntity) = sitioDao.borrar(sitio)
+
+    /**
+     * Guarda el resultado de una comprobación (Sprint 7): estado, ms y hora.
+     *
+     * Vuelve a leer el sitio de Room antes de escribir para no pisar cambios hechos mientras
+     * se comprobaba (por ejemplo, si el usuario marcó favorito durante la petición).
+     * Devuelve el sitio actualizado, o null si se borró entretanto.
+     */
+    suspend fun registrarComprobacion(
+        id: Int,
+        resultado: ResultadoComprobacion,
+        ahora: Long = System.currentTimeMillis()
+    ): SitioEntity? {
+        val actual = sitioDao.obtenerPorId(id) ?: return null
+        val actualizado = actual.copy(
+            estado = resultado.estado,
+            tiempoRespuestaMs = resultado.tiempoMs,
+            ultimaComprobacion = ahora
+        )
+        sitioDao.actualizar(actualizado)
+        return actualizado
+    }
 }

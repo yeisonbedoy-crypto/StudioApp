@@ -4,12 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yeison.studioapp.data.local.EstadoSitio
 import com.yeison.studioapp.data.local.SitioEntity
+import com.yeison.studioapp.data.network.ComprobadorSitio
+import com.yeison.studioapp.data.network.Conectividad
 import com.yeison.studioapp.data.repository.SitioRepository
 import com.yeison.studioapp.util.Formatos
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -17,10 +23,12 @@ import kotlinx.coroutines.launch
  * Estado completo de la pantalla Panel (mockup 01). La UI solo lee esto: no calcula nada.
  *
  * @property sitios lista ya filtrada que se pinta en la LazyColumn.
- * @property totalSitios número total sin filtrar (para el resumen "4 / 5").
+ * @property totalSitios número total sin filtrar.
  * @property sitiosOk sitios en estado OK o LENTO (responden). Chip verde "4 OK".
  * @property sitiosCaidos sitios en estado CAIDO. Chip rojo "1 caída".
  * @property avisosCaducidad sitios con SSL o dominio que caduca en 30 días o menos. Chip ámbar.
+ * @property hayConexion false → banner "Sin conexión" (mockup 05) y comprobaciones desactivadas.
+ * @property comprobando true mientras se comprueban los sitios (botón ↻ girando).
  */
 data class PanelUiState(
     val sitios: List<SitioEntity> = emptyList(),
@@ -30,25 +38,36 @@ data class PanelUiState(
     val sitiosOk: Int = 0,
     val sitiosCaidos: Int = 0,
     val avisosCaducidad: Int = 0,
-    val ultimaComprobacion: Long? = null
+    val ultimaComprobacion: Long? = null,
+    val hayConexion: Boolean = true,
+    val comprobando: Boolean = false
 )
 
 /**
- * ViewModel del Panel. Recibe el repositorio por constructor (lo inyecta AppViewModelFactory).
+ * ViewModel del Panel. Recibe sus dependencias por constructor (las inyecta AppViewModelFactory).
  *
- * Flujo de datos: Room emite la lista → se combina con los filtros → se convierte en
- * StateFlow con `stateIn` → la pantalla lo recoge con collectAsStateWithLifecycle().
- * Tras una escritura (Checkbox, favorito, borrar) NO recargamos nada a mano: Room vuelve a
+ * Flujo de datos: Room emite la lista → se combina con los filtros, la conectividad y el estado de
+ * comprobación → se convierte en StateFlow con `stateIn` → la pantalla lo recoge con
+ * collectAsStateWithLifecycle(). Tras una escritura NO recargamos nada a mano: Room vuelve a
  * emitir la lista y la pantalla se actualiza sola.
  */
-class SitiosViewModel(private val repository: SitioRepository) : ViewModel() {
+class SitiosViewModel(
+    private val repository: SitioRepository,
+    private val comprobador: ComprobadorSitio,
+    conectividad: Conectividad
+) : ViewModel() {
 
     // Filtros que escribe el usuario. Son privados: la UI los cambia con las funciones on...()
     private val busqueda = MutableStateFlow("")
     private val soloCaidos = MutableStateFlow(false)
+    private val comprobando = MutableStateFlow(false)
+
+    // Se comparte para poder consultarlo también en comprobarTodos().
+    private val hayConexion: StateFlow<Boolean> =
+        conectividad.hayConexion.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     val uiState: StateFlow<PanelUiState> =
-        combine(repository.sitios, busqueda, soloCaidos) { lista, texto, caidos ->
+        combine(repository.sitios, busqueda, soloCaidos, hayConexion, comprobando) { lista, texto, caidos, red, comp ->
             PanelUiState(
                 sitios = lista
                     .filter { it.nombre.contains(texto.trim(), ignoreCase = true) }
@@ -61,7 +80,9 @@ class SitiosViewModel(private val repository: SitioRepository) : ViewModel() {
                 avisosCaducidad = lista.count {
                     Formatos.caducaPronto(it.sslCaducaEpochDay) || Formatos.caducaPronto(it.dominioCaducaEpochDay)
                 },
-                ultimaComprobacion = lista.mapNotNull { it.ultimaComprobacion }.maxOrNull()
+                ultimaComprobacion = lista.mapNotNull { it.ultimaComprobacion }.maxOrNull(),
+                hayConexion = red,
+                comprobando = comp
             )
         }.stateIn(
             scope = viewModelScope,
@@ -97,6 +118,30 @@ class SitiosViewModel(private val repository: SitioRepository) : ViewModel() {
     fun borrar(sitio: SitioEntity) {
         viewModelScope.launch {
             repository.borrar(sitio)
+        }
+    }
+
+    /**
+     * Botón ↻ del mockup 01: comprueba A LA VEZ todos los sitios con "Monitorizado" marcado.
+     *
+     * - Sin conexión no hace nada: si comprobáramos, todos saldrían "caídos" por culpa del móvil.
+     * - `async` lanza una corrutina por sitio y `awaitAll` espera a que terminen todas.
+     * - `coroutineScope` hace que, si el ViewModel se destruye, se cancelen todas las peticiones.
+     */
+    fun comprobarTodos() {
+        if (comprobando.value || !hayConexion.value) return
+        viewModelScope.launch {
+            comprobando.value = true
+            try {
+                val aComprobar = repository.sitios.first().filter { it.monitorizado }
+                coroutineScope {
+                    aComprobar.map { sitio ->
+                        async { repository.registrarComprobacion(sitio.id, comprobador.comprobar(sitio.url)) }
+                    }.awaitAll()
+                }
+            } finally {
+                comprobando.value = false
+            }
         }
     }
 }

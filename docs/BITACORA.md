@@ -461,3 +461,68 @@ Completar la pantalla destino de `detalle/{sitioId}` con el diseño del mockup 0
 ### Cómo explicarlo en la defensa
 - *¿Cómo llega el id a esta pantalla y qué hace con él?* El NavHost lo extrae de `detalle/{sitioId}` (`NavType.IntType`) y lo pasa como parámetro. `LaunchedEffect(sitioId)` llama a `viewModel.cargarDetalle(id)`, que pone `Cargando`, lee Room con `withContext(Dispatchers.IO)` y publica `Exito(sitio)` o `Error(R.string…)`. La pantalla hace un `when` sobre el estado.
 - *¿Por qué `when` sobre una `sealed interface`?* El compilador sabe que solo hay tres estados y obliga a tratarlos todos: si se añade un cuarto, la pantalla no compila hasta pintarlo.
+
+
+---
+
+## Sprint 7 · Extras: comprobación real de sitios y modo sin conexión
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/7-extras` · **Criterios de la rúbrica:** 2 (corrutinas en el ViewModel) y 4 (fidelidad a los mockups 01, 02 y 05)
+
+### Objetivo
+Dar a la app su función real: comprobar si los sitios responden (botón ↻ del mockup 01 y "Reintentar comprobación" del mockup 02) y avisar cuando el móvil no tiene conexión (mockup 05), con Room como caché.
+
+### Qué se hizo
+| Paso | Archivo(s) | Commit |
+|---|---|---|
+| Red y conectividad | `data/network/ComprobadorSitio.kt`, `data/network/Conectividad.kt`, `SitioRepository.registrarComprobacion`, `StudioApplication` | `feat(data): añadir comprobador HTTP de sitios y monitor de conectividad` |
+| ViewModels | `SitiosViewModel.comprobarTodos`, `DetalleSitioViewModel.reintentarComprobacion`, `AppViewModelFactory`, `MainActivity` | `feat(viewmodel): comprobar sitios y exponer el estado de la red` |
+| Interfaz | `PanelScreen` (↻ + banner), `DetalleSitioScreen` (botón + aviso), `BannerAviso`, `strings.xml` | `feat(ui): añadir botón comprobar, Reintentar comprobación y banner sin conexión` |
+| Tests | `ComprobacionTest`, `FakesRed`, `ViewModelsTest` | `test: probar la comprobación de sitios y el modo sin conexión` |
+
+### Cómo funciona
+```
+[↻ Panel] ──► SitiosViewModel.comprobarTodos()
+                 │  sin red → no hace nada
+                 │  sitios con "Monitorizado" ☑ (Checkbox del Sprint 4)
+                 ▼
+          async { comprobador.comprobar(url) } × N  ──► awaitAll()    (en paralelo, Dispatchers.IO)
+                 ▼
+          repository.registrarComprobacion(id, resultado)  ──► UPDATE en Room
+                 ▼
+          Flow de Room emite ──► el Panel se repinta solo (estado, ms, "Actualizado hace…")
+```
+- **Clasificación** (`HttpComprobadorSitio.clasificar`): 5xx → CAÍDO; sin respuesta (DNS, timeout, conexión rechazada) → CAÍDO; respuesta en más de 1 s → LENTO; resto → OK. Un 4xx cuenta como "responde": el servidor está vivo.
+- **Main-safe:** la petición se hace dentro de `withContext(Dispatchers.IO)`. En el hilo principal Android lanzaría `NetworkOnMainThreadException`.
+- **Sin conexión:** `ConectividadAndroid` convierte el `NetworkCallback` de `ConnectivityManager` en un `Flow<Boolean>` con `callbackFlow`. Los ViewModels lo exponen y, sin red, no comprueban nada (si no, todos los sitios saldrían "caídos" por culpa del móvil).
+
+### Decisiones
+- **El Checkbox "Monitorizado" tiene ahora una función real:** solo se comprueban los sitios marcados.
+- **Sin Retrofit ni librerías nuevas:** `HttpURLConnection` de la librería estándar basta para medir el tiempo de respuesta.
+- **Interfaces `ComprobadorSitio` y `Conectividad`:** permiten usar dobles en los tests (`FakeComprobador`, `FakeConectividad`), sin depender de internet.
+- **`registrarComprobacion` relee el sitio** antes de escribir, para no pisar cambios hechos durante la petición (por ejemplo, marcar favorito).
+- **`DetalleUiState.Exito(sitio, comprobando)`:** mientras se comprueba se siguen viendo los datos anteriores y el botón muestra "Comprobando…" (no se vuelve a la pantalla de carga).
+- **Pruebas con URL seguras:** en el emulador no se comprobaron los dominios de ejemplo (son inventados, pero podrían pertenecer a alguien). Se usó `https://1.1.1.1` (servicio público de Cloudflare).
+- **Pospuestos** (justificar en el README): permiso de notificaciones (mockup 03), biometría (04), widget (06) y comprobación periódica en segundo plano con WorkManager. La comprobación ya está aislada en `ComprobadorSitio`, así que un `Worker` podría reutilizarla.
+
+### Problemas y soluciones
+1. **El DNS del emulador no resuelve nombres** (`ping: unknown host example.com`), ni siquiera arrancando con `-dns-server 8.8.8.8`, aunque el ping a IP funciona. Es un problema del entorno (cortafuegos del equipo con el DNS del emulador). La app se comportó correctamente: un dominio que no resuelve sale como caído (captura `sprint7_api33_fallo_dns_emulador.png`). Para probar el caso "responde" se usó una URL HTTPS por IP (`https://1.1.1.1`).
+2. **El banner "Sin conexión" no aparecía en el Panel ya abierto** (en el Detalle sí). Causa: en `onLost` se consultaba el estado de la red y en ese instante Android aún daba como activa la red perdida. Solución: con `registerDefaultNetworkCallback`, `onLost` significa "no hay red por defecto", así que se emite `false` directamente; si entra otra red, llega `onAvailable`. Detectado gracias a la prueba en el emulador.
+3. **`FakeConectividad` no compilaba:** el inicializador usaba el parámetro del constructor (`Boolean`) en lugar de la propiedad. Se renombró el parámetro.
+
+### Verificación
+- [x] **27 tests unitarios en verde** (7 nuevos en `ComprobacionTest`).
+- [x] **Petición real:** `https://1.1.1.1` → responde en **1631 ms** → "Lenta" en ámbar (el emulador tarda en el saludo TLS), con la hora de la comprobación.
+- [x] **Sin red** (`svc wifi disable` + `svc data disable`): banner "Sin conexión. Mostramos la última copia guardada, de hace 1 min." y botón ↻ desactivado; en el Detalle, aviso específico y botón "Reintentar" desactivado.
+- [x] **Al reconectar** el banner desaparece solo.
+
+![Comparativa sin conexión](capturas/comparativas/sin_conexion_mockup_vs_api33.png)
+
+| Reintentar (respuesta real) | Panel con ms reales | Sin conexión (detalle) | Dominio que no resuelve |
+|---|---|---|---|
+| ![](capturas/app/sprint7_api33_reintentar_ok.png) | ![](capturas/app/sprint7_api33_panel_ms_real.png) | ![](capturas/app/sprint7_api33_sin_conexion_detalle.png) | ![](capturas/app/sprint7_api33_fallo_dns_emulador.png) |
+
+### Cómo explicarlo en la defensa
+- *¿Dónde se hace la petición de red y por qué no bloquea la app?* En `HttpComprobadorSitio.comprobar`, dentro de `withContext(Dispatchers.IO)`. El ViewModel la llama desde `viewModelScope.launch`; mientras tanto el hilo principal sigue pintando la interfaz.
+- *¿Cómo comprobáis varios sitios a la vez?* Con `async` (una corrutina por sitio) y `awaitAll()`, dentro de `coroutineScope`: si el ViewModel se destruye, se cancelan todas.
+- *¿Cómo sabe la app que no hay conexión?* `ConnectivityManager` avisa con un callback; `callbackFlow` lo convierte en un `Flow<Boolean>` y `awaitClose` da de baja el callback cuando nadie lo escucha.

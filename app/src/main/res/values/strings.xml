@@ -126,6 +126,18 @@
     <string name="detalle_monitorizado_si">Activa</string>
     <string name="detalle_monitorizado_no">Pausada (no se comprueba)</string>
 
+    <!-- Comprobación y modo sin conexión (Sprint 7, mockups 01, 02 y 05) -->
+    <string name="btn_reintentar">Reintentar comprobación</string>
+    <string name="btn_comprobando">Comprobando…</string>
+    <string name="cd_comprobar_todos">Comprobar ahora los sitios monitorizados</string>
+    <string name="sin_conexion_titulo">Sin conexión</string>
+    <string name="sin_conexion_sin_datos">Sin conexión. Mostramos la última copia guardada.</string>
+    <plurals name="sin_conexion_hace">
+        <item quantity="one">Sin conexión. Mostramos la última copia guardada, de hace %d min.</item>
+        <item quantity="other">Sin conexión. Mostramos la última copia guardada, de hace %d min.</item>
+    </plurals>
+    <string name="detalle_sin_conexion">Sin conexión: no se puede comprobar ahora. Los datos mostrados son los últimos guardados.</string>
+
     <!-- Acerca de (maquetación estática, fase 1) -->
     <string name="acerca_descripcion">StudioApp centraliza el estado de tus sitios web y aplicaciones: disponibilidad, tiempo de respuesta, caducidad del certificado SSL y del dominio, y último despliegue.</string>
     <string name="acerca_seccion_autor">Autor</string>

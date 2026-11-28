@@ -2,6 +2,10 @@ package com.yeison.studioapp
 
 import android.app.Application
 import com.yeison.studioapp.data.local.AppDatabase
+import com.yeison.studioapp.data.network.ComprobadorSitio
+import com.yeison.studioapp.data.network.Conectividad
+import com.yeison.studioapp.data.network.ConectividadAndroid
+import com.yeison.studioapp.data.network.HttpComprobadorSitio
 import com.yeison.studioapp.data.repository.SitioRepository
 
 /**
@@ -22,4 +26,10 @@ class StudioApplication : Application() {
     val database: AppDatabase by lazy { AppDatabase.getInstance(this) }
 
     val sitioRepository: SitioRepository by lazy { SitioRepository(database.sitioDao()) }
+
+    /** Comprueba los sitios por HTTP (Sprint 7). */
+    val comprobador: ComprobadorSitio by lazy { HttpComprobadorSitio() }
+
+    /** Estado de la red del dispositivo (Sprint 7, modo sin conexión). */
+    val conectividad: Conectividad by lazy { ConectividadAndroid(this) }
 }

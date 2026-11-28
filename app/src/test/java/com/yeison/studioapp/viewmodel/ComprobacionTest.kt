@@ -1,0 +1,125 @@
+package com.yeison.studioapp.viewmodel
+
+import com.yeison.studioapp.data.local.EstadoSitio
+import com.yeison.studioapp.data.local.SitioEntity
+import com.yeison.studioapp.data.network.HttpComprobadorSitio
+import com.yeison.studioapp.data.network.ResultadoComprobacion
+import com.yeison.studioapp.data.repository.SitioRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * Sprint 7: comprobación de sitios y modo sin conexión.
+ * Usa un comprobador y una conectividad falsos: los tests no dependen de internet.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ComprobacionTest {
+
+    @get:Rule
+    val mainRule = MainDispatcherRule()
+
+    private lateinit var repo: SitioRepository
+    private val red = FakeConectividad()
+    private val comprobador = FakeComprobador()
+
+    @Before
+    fun preparar() = runTest {
+        val dao = FakeSitioDao()
+        repo = SitioRepository(dao)
+        dao.insertar(SitioEntity(nombre = "uno.com", url = "https://uno.com", monitorizado = true))
+        dao.insertar(SitioEntity(nombre = "dos.com", url = "https://dos.com", monitorizado = true))
+        dao.insertar(SitioEntity(nombre = "pausado.com", url = "https://pausado.com", monitorizado = false))
+    }
+
+    // ---------- Clasificación del resultado HTTP ----------
+
+    @Test
+    fun clasificar_segunCodigoYTiempo() {
+        assertEquals(ResultadoComprobacion(EstadoSitio.OK, 180), HttpComprobadorSitio.clasificar(200, 180))
+        assertEquals(EstadoSitio.OK, HttpComprobadorSitio.clasificar(404, 90).estado)      // el servidor responde
+        assertEquals(EstadoSitio.LENTO, HttpComprobadorSitio.clasificar(200, 1_500).estado)
+        assertEquals(EstadoSitio.CAIDO, HttpComprobadorSitio.clasificar(503, 40).estado)
+    }
+
+    // ---------- Repositorio ----------
+
+    @Test
+    fun registrarComprobacion_guardaEstadoMsYHora() = runTest {
+        val actualizado = repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.LENTO, 1_200), ahora = 42L)
+        assertNotNull(actualizado)
+        val guardado = repo.obtenerPorId(1)!!
+        assertEquals(EstadoSitio.LENTO, guardado.estado)
+        assertEquals(1_200, guardado.tiempoRespuestaMs)
+        assertEquals(42L, guardado.ultimaComprobacion)
+    }
+
+    @Test
+    fun registrarComprobacion_deUnSitioBorrado_devuelveNull() = runTest {
+        assertNull(repo.registrarComprobacion(999, ResultadoComprobacion(EstadoSitio.OK, 10)))
+    }
+
+    // ---------- Panel: botón ↻ ----------
+
+    @Test
+    fun comprobarTodos_soloCompruebaLosMonitorizados() = runTest {
+        comprobador.resultados["https://dos.com"] = ResultadoComprobacion(EstadoSitio.CAIDO, null)
+        val vm = SitiosViewModel(repo, comprobador, red)
+        backgroundScope.launch(mainRule.dispatcher) { vm.uiState.collect {} }
+
+        vm.comprobarTodos()
+
+        assertEquals(setOf("https://uno.com", "https://dos.com"), comprobador.comprobadas.toSet())
+        assertEquals(EstadoSitio.OK, repo.obtenerPorId(1)!!.estado)
+        assertEquals(EstadoSitio.CAIDO, repo.obtenerPorId(2)!!.estado)
+        assertEquals(EstadoSitio.DESCONOCIDO, repo.obtenerPorId(3)!!.estado)   // pausado: no se toca
+        assertFalse(vm.uiState.value.comprobando)
+    }
+
+    @Test
+    fun sinConexion_elPanelLoIndicaYNoComprueba() = runTest {
+        red.conectado.value = false
+        val vm = SitiosViewModel(repo, comprobador, red)
+        backgroundScope.launch(mainRule.dispatcher) { vm.uiState.collect {} }
+
+        assertFalse(vm.uiState.value.hayConexion)       // la pantalla mostrará el banner
+        vm.comprobarTodos()
+        assertTrue(comprobador.comprobadas.isEmpty())   // no marca sitios como caídos por falta de red
+    }
+
+    // ---------- Detalle: Reintentar comprobación ----------
+
+    @Test
+    fun reintentar_actualizaElDetalleYLaBaseDeDatos() = runTest {
+        comprobador.resultados["https://uno.com"] = ResultadoComprobacion(EstadoSitio.OK, 184)
+        val vm = DetalleSitioViewModel(repo, comprobador, red, ioDispatcher = mainRule.dispatcher)
+        vm.cargarDetalle(1)
+
+        vm.reintentarComprobacion()
+
+        val estado = vm.uiState.value as DetalleUiState.Exito
+        assertEquals(184, estado.sitio.tiempoRespuestaMs)
+        assertFalse(estado.comprobando)
+        assertEquals(184, repo.obtenerPorId(1)!!.tiempoRespuestaMs)
+    }
+
+    @Test
+    fun reintentar_sinConexion_noHaceNada() = runTest {
+        red.conectado.value = false
+        val vm = DetalleSitioViewModel(repo, comprobador, red, ioDispatcher = mainRule.dispatcher)
+        vm.cargarDetalle(1)
+
+        vm.reintentarComprobacion()
+
+        assertTrue(comprobador.comprobadas.isEmpty())
+        assertEquals(EstadoSitio.DESCONOCIDO, repo.obtenerPorId(1)!!.estado)
+    }
+}

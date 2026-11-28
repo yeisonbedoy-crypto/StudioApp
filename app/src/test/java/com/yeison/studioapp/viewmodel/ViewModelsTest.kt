@@ -27,6 +27,8 @@ class ViewModelsTest {
 
     private lateinit var dao: FakeSitioDao
     private lateinit var repo: SitioRepository
+    private val red = FakeConectividad()
+    private val comprobador = FakeComprobador()
 
     @Before
     fun preparar() = runTest {
@@ -46,7 +48,7 @@ class ViewModelsTest {
 
     @Test
     fun panel_muestraTodosYCalculaElResumen() = runTest {
-        val vm = SitiosViewModel(repo)
+        val vm = SitiosViewModel(repo, comprobador, red)
         backgroundScope.launch(mainRule.dispatcher) { vm.uiState.collect {} }  // la "pantalla" observa
 
         val estado = vm.uiState.value
@@ -59,7 +61,7 @@ class ViewModelsTest {
 
     @Test
     fun panel_filtraPorBusquedaYPorSoloCaidos() = runTest {
-        val vm = SitiosViewModel(repo)
+        val vm = SitiosViewModel(repo, comprobador, red)
         backgroundScope.launch(mainRule.dispatcher) { vm.uiState.collect {} }
 
         vm.onBusquedaChange("BLOG")
@@ -72,7 +74,7 @@ class ViewModelsTest {
 
     @Test
     fun panel_checkboxFavoritoYBorrar_actualizanLaListaSinRecargar() = runTest {
-        val vm = SitiosViewModel(repo)
+        val vm = SitiosViewModel(repo, comprobador, red)
         backgroundScope.launch(mainRule.dispatcher) { vm.uiState.collect {} }
         val blog = vm.uiState.value.sitios.first { it.nombre == "blog-agencia.com" }
 
@@ -91,7 +93,7 @@ class ViewModelsTest {
 
     @Test
     fun detalle_idExistente_terminaEnExito() = runTest {
-        val vm = DetalleSitioViewModel(repo, ioDispatcher = mainRule.dispatcher)
+        val vm = DetalleSitioViewModel(repo, comprobador, red, ioDispatcher = mainRule.dispatcher)
         vm.cargarDetalle(2)
         val estado = vm.uiState.value
         assertTrue(estado is DetalleUiState.Exito)
@@ -100,7 +102,7 @@ class ViewModelsTest {
 
     @Test
     fun detalle_idInexistente_terminaEnErrorConTextoDeStrings() = runTest {
-        val vm = DetalleSitioViewModel(repo, ioDispatcher = mainRule.dispatcher)
+        val vm = DetalleSitioViewModel(repo, comprobador, red, ioDispatcher = mainRule.dispatcher)
         vm.cargarDetalle(999)
         assertEquals(DetalleUiState.Error(R.string.error_sitio_no_encontrado), vm.uiState.value)
     }
@@ -145,7 +147,7 @@ class ViewModelsTest {
 
     @Test
     fun factory_creaCadaViewModelConElRepositorio() {
-        val factory = AppViewModelFactory(repo)
+        val factory = AppViewModelFactory(repo, comprobador, red)
         assertEquals(SitiosViewModel::class.java, factory.create(SitiosViewModel::class.java).javaClass)
         assertEquals(DetalleSitioViewModel::class.java, factory.create(DetalleSitioViewModel::class.java).javaClass)
         assertEquals(SitioFormViewModel::class.java, factory.create(SitioFormViewModel::class.java).javaClass)
@@ -153,7 +155,7 @@ class ViewModelsTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun factory_conViewModelDesconocido_lanzaExcepcion() {
-        AppViewModelFactory(repo).create(OtroViewModel::class.java)
+        AppViewModelFactory(repo, comprobador, red).create(OtroViewModel::class.java)
     }
 
     /** ViewModel que la Factory no conoce. */

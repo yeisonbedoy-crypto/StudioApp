@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -74,6 +76,7 @@ fun DetalleSitioScreen(
     // Se ejecuta al entrar en la pantalla (también al volver de Editar) y si cambia sitioId.
     LaunchedEffect(sitioId) { viewModel.cargarDetalle(sitioId) }
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    val hayConexion by viewModel.hayConexion.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -100,14 +103,24 @@ fun DetalleSitioScreen(
                         modifier = Modifier.align(Alignment.Center).padding(24.dp)
                     )
 
-                is DetalleUiState.Exito -> ContenidoDetalle(s.sitio)
+                is DetalleUiState.Exito -> ContenidoDetalle(
+                    sitio = s.sitio,
+                    comprobando = s.comprobando,
+                    hayConexion = hayConexion,
+                    onReintentar = viewModel::reintentarComprobacion
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ContenidoDetalle(sitio: SitioEntity) {
+private fun ContenidoDetalle(
+    sitio: SitioEntity,
+    comprobando: Boolean,
+    hayConexion: Boolean,
+    onReintentar: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -117,7 +130,26 @@ private fun ContenidoDetalle(sitio: SitioEntity) {
     ) {
         Cabecera(sitio)
         RejillaMetricas(sitio)
-        AvisoDatos(sitio)
+        AvisoDatos(sitio, hayConexion)
+        // Botón principal del mockup 02. Desactivado sin red o mientras comprueba.
+        Button(
+            onClick = onReintentar,
+            enabled = hayConexion && !comprobando,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp)
+        ) {
+            if (comprobando) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.btn_comprobando))
+            } else {
+                Text(stringResource(R.string.btn_reintentar), fontWeight = FontWeight.Bold)
+            }
+        }
         Informacion(sitio)
     }
 }
@@ -224,9 +256,12 @@ private fun metricaCaducidad(etiqueta: String, epochDay: Long?): Metrica {
     }
 }
 
-/** Aviso ámbar del mockup + fecha y hora exactas de la última comprobación. */
+/**
+ * Aviso ámbar del mockup + fecha y hora exactas de la última comprobación.
+ * Sin conexión, el texto explica que no se puede comprobar y que son los últimos datos guardados.
+ */
 @Composable
-private fun AvisoDatos(sitio: SitioEntity) {
+private fun AvisoDatos(sitio: SitioEntity, hayConexion: Boolean) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -235,8 +270,9 @@ private fun AvisoDatos(sitio: SitioEntity) {
             .padding(16.dp)
     ) {
         Text(
-            text = stringResource(R.string.detalle_aviso_datos),
+            text = stringResource(if (hayConexion) R.string.detalle_aviso_datos else R.string.detalle_sin_conexion),
             style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (hayConexion) FontWeight.Normal else FontWeight.SemiBold,
             color = Color(0xFF7C2D12)
         )
         sitio.ultimaComprobacion?.let {
