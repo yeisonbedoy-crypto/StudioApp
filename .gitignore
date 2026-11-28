@@ -1,0 +1,16 @@
+# Android Studio / IntelliJ
+*.iml
+/.idea/
+.DS_Store
+
+# Gradle y Kotlin (se regeneran al compilar)
+.gradle/
+.kotlin/
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Ruta local del SDK (distinta en cada equipo)
+/local.properties

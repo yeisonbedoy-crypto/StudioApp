@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name" translatable="false">StudioApp</string>
+
+    <!-- Pantalla provisional del Sprint 0 (se sustituye por el Panel en el Sprint 4) -->
+    <string name="inicio_subtitulo">Estado de tus sitios web en un vistazo</string>
+    <string name="inicio_en_construccion">Proyecto configurado. Las pantallas llegan en los próximos sprints.</string>
+</resources>

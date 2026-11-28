@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lienzo 108x108 dp; la zona visible segura es el círculo central de 66 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Marco de la tarjeta -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,34h32a4,4 0,0 1,4 4v32a4,4 0,0 1,-4 4h-32a4,4 0,0 1,-4 -4v-32a4,4 0,0 1,4 -4z" />
+    <!-- Tres filas tipo "lista con semáforo" -->
+    <path android:fillColor="#2F9E44" android:pathData="M44,45m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path android:fillColor="#3B5BDB" android:pathData="M50,43.5h18v3h-18z" />
+    <path android:fillColor="#2F9E44" android:pathData="M44,54m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path android:fillColor="#3B5BDB" android:pathData="M50,52.5h18v3h-18z" />
+    <path android:fillColor="#E03131" android:pathData="M44,63m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path android:fillColor="#3B5BDB" android:pathData="M50,61.5h18v3h-18z" />
+</vector>

@@ -1,0 +1,6 @@
+# Saltos de línea coherentes entre Windows y Linux/macOS
+* text=auto
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
