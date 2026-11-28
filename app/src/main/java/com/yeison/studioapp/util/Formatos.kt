@@ -17,6 +17,11 @@ object Formatos {
     const val DIAS_AVISO_CADUCIDAD = 30
 
     private val formatoHora = DateTimeFormatter.ofPattern("HH:mm")
+    private val formatoFechaHora = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+
+    /** Fecha y hora local "28/11/2026 14:02" de un instante en milisegundos. */
+    fun fechaHora(millis: Long, zona: ZoneId = ZoneId.systemDefault()): String =
+        Instant.ofEpochMilli(millis).atZone(zona).format(formatoFechaHora)
 
     /** Días que faltan desde [hoy] hasta la fecha guardada como epochDay (negativo si ya caducó). */
     fun diasHasta(epochDay: Long, hoy: LocalDate = LocalDate.now()): Int =
