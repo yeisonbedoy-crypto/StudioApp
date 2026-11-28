@@ -347,3 +347,68 @@ La maqueta HTML de la UT1 tiene una **barra inferior "Sitios · Avisos · Ajuste
 - *¿Por qué la lista se actualiza sola al marcar el Checkbox?* El Checkbox llama a `viewModel.alternarMonitorizado(sitio)`, que hace `repository.actualizar(sitio.copy(...))` en `viewModelScope`. Room ejecuta el `UPDATE` e invalida la tabla `sitios`, el `Flow` de `observarTodos()` emite la lista nueva, `stateIn` la publica en el `StateFlow` y `collectAsStateWithLifecycle()` recompone la pantalla.
 - *¿Para qué sirve `key` en `items()`?* Para que Compose sepa qué tarjeta es cuál aunque cambie el orden: no recompone toda la lista y no mezcla estados entre tarjetas.
 - *¿Dónde se calculan los chips?* En el ViewModel (`PanelUiState`). La pantalla solo los pinta; por eso se pueden probar con tests unitarios.
+
+
+---
+
+## Sprint 5 · Formulario de alta y edición
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/5-formulario` · **Criterios de la rúbrica:** 1 (INSERT/UPDATE), 3 (ruta `editar/{sitioId}`) y 4 (`OutlinedTextField`, `Checkbox`)
+
+### Objetivo
+Pantalla para crear sitios y editarlos, con validación dinámica (fase 2) y el estado en `SitioFormViewModel`.
+
+### Qué se hizo
+| Paso | Archivo(s) | Commit |
+|---|---|---|
+| Formulario completo | `ui/screens/FormularioSitioScreen.kt`, `strings.xml` | `feat(ui): implementar formulario de alta y edición de sitios` |
+| Botón editar en el detalle | `ui/screens/DetalleSitioScreen.kt`, `navigation/AppNavHost.kt` | `feat(navigation): navegar a editar/{sitioId} desde el detalle` |
+
+### Estructura del formulario
+| Sección | Campos | Validación |
+|---|---|---|
+| Sitio | Nombre *, URL *, Cliente | Nombre no vacío; URL `https://` con dominio (mensaje en rojo si no) |
+| Caducidades | SSL, Dominio (texto o calendario) | Vacías o `AAAA-MM-DD` válidas (mensaje en rojo si no) |
+| Monitorización | Último despliegue, ☑ Monitorizar este sitio | — |
+| — | Botón **Guardar sitio** / **Guardar cambios** | `enabled = formState.esValido` |
+
+### Decisiones
+- **Pantalla nueva respecto a los mockups:** la UT1 no tenía formulario, pero sin él no se pueden introducir sitios. Se diseñó con el mismo lenguaje visual (tarjetas blancas con borde, acento azul). Se justificará en el README.
+- **Mismo Composable para alta y edición:** `sitioId == null` → alta (título "Nuevo sitio", hamburguesa); con id → edición (título "Editar sitio", flecha atrás, botón "Guardar cambios").
+- **Fechas:** se pueden escribir o elegir en un `DatePickerDialog` de Material 3. El `DatePicker` trabaja en milisegundos UTC; se convierte a `LocalDate` con `ZoneOffset.UTC` para que no se desplace un día por la zona horaria.
+- **Teclados adecuados:** `KeyboardType.Uri` en la URL, numérico en las fechas, `ImeAction.Next` para avanzar de campo.
+- **`imePadding()` + `verticalScroll`:** el teclado no tapa el campo activo, y en horizontal o en el Pixel pequeño se puede llegar al botón Guardar.
+- **Cerrar al guardar:** el ViewModel pone `guardado = true` y la pantalla reacciona con `LaunchedEffect(guardado)` llamando a `onTerminado()` (`popBackStack`). La pantalla no decide cuándo se ha guardado: lo dice el ViewModel cuando Room termina.
+
+### Problemas y soluciones
+1. **El `DatePicker` aparece en inglés en el emulador.** Usa el idioma del sistema y el AVD está en inglés; en un móvil en español sale en español. Los textos de la app sí están en español (`strings.xml`).
+2. **Automatización:** con el teclado numérico abierto, los gestos de scroll caían sobre el teclado y un texto acabó en el campo equivocado. Se aprovechó para documentar el error de fecha (captura de validación) y se corrigió cerrando el teclado antes de desplazar.
+
+### Verificación (emulador Pixel_API33)
+| Prueba | Resultado |
+|---|---|
+| Formulario vacío: botón Guardar deshabilitado | ✅ |
+| URL `http://…` → borde rojo y "La URL debe empezar por https://…" | ✅ |
+| Fecha `2027-06-30v2.0.1` → "Fecha no válida. Usa AAAA-MM-DD" | ✅ |
+| Elegir fecha en el calendario → se escribe `2026-12-20` | ✅ |
+| **Alta** de `api-facturas.app` → aparece en el Panel con "SSL caduca en 22 días" y el chip pasa a "2 avisos SSL" | ✅ |
+| Detalle de `api-facturas.app` recibe **id = 6** | ✅ |
+| **Edición:** el formulario se precarga; cambiar deploy a v2.0.2 y desmarcar "Monitorizar" → guardado | ✅ |
+| Tras **forzar cierre** y reabrir, la edición sigue ahí | ✅ |
+| **Rotación** con el formulario a medio rellenar: el texto se conserva (estado en el ViewModel) | ✅ |
+| Salir sin guardar no crea nada | ✅ |
+
+| Vacío | Error URL | Error fecha | Calendario |
+|---|---|---|---|
+| ![](capturas/app/sprint5_api33_formulario_vacio.png) | ![](capturas/app/sprint5_api33_validacion_url.png) | ![](capturas/app/sprint5_api33_validacion_fecha.png) | ![](capturas/app/sprint5_api33_calendario.png) |
+
+| Relleno | Panel con el sitio nuevo | Editar (precargado) | Edición tras reiniciar |
+|---|---|---|---|
+| ![](capturas/app/sprint5_api33_formulario_relleno.png) | ![](capturas/app/sprint5_api33_panel_con_nuevo_sitio.png) | ![](capturas/app/sprint5_api33_editar_precargado.png) | ![](capturas/app/sprint5_api33_edicion_persistida.png) |
+
+![Formulario en horizontal conservando el texto](capturas/app/sprint5_api33_formulario_horizontal.png)
+
+### Cómo explicarlo en la defensa
+- *¿Dónde está el estado del formulario y por qué?* En `SitioFormViewModel.formState` (`mutableStateOf`). En la fase 2 estaba en el Composable con `remember`, pero se perdía al rotar; el ViewModel sobrevive al cambio de configuración.
+- *¿Cómo funciona la validación dinámica?* `SitioFormState.esValido` es una propiedad calculada. Cada vez que cambia un campo, Compose recompone y el `Button` recibe `enabled = esValido`.
+- *¿Cómo se distingue alta de edición?* Por la ruta: `nuevo_sitio` no lleva argumento y `editar/{sitioId}` sí. Con id, `LaunchedEffect(sitioId)` llama a `cargarParaEditar(id)` y `guardar()` hace `UPDATE` en vez de `INSERT`.
