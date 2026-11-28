@@ -96,8 +96,35 @@
     <string name="cd_elegir_fecha">Elegir fecha en el calendario</string>
     <string name="cd_editar">Editar sitio</string>
 
-    <!-- Textos provisionales de los sprints en curso -->
-    <string name="provisional_detalle_id">Sitio recibido por parámetro: id = %1$d</string>
+    <!-- Detalle (mockup 02) -->
+    <string name="detalle_sub_ok">Detalle · operativo</string>
+    <string name="detalle_sub_lento">Detalle · respuesta lenta</string>
+    <string name="detalle_sub_caido">Detalle · caída activa</string>
+    <string name="detalle_sub_desconocido">Detalle · sin comprobar</string>
+    <string name="metrica_estado">Estado</string>
+    <string name="metrica_uptime">Uptime 30 días</string>
+    <string name="metrica_ultima_respuesta">Última respuesta</string>
+    <string name="metrica_ssl">SSL caduca</string>
+    <string name="metrica_dominio">Dominio caduca</string>
+    <string name="metrica_deploy">Último deploy</string>
+    <string name="valor_ok">Responde</string>
+    <string name="valor_lento">Lenta</string>
+    <string name="valor_caido">Sin respuesta</string>
+    <string name="valor_desconocido">Sin datos</string>
+    <string name="valor_uptime">%1$.1f %%</string>
+    <string name="valor_caducado">Caducado</string>
+    <plurals name="valor_dias">
+        <item quantity="one">%d día</item>
+        <item quantity="other">%d días</item>
+    </plurals>
+    <string name="detalle_aviso_datos">Los datos pueden estar desactualizados si el teléfono no tiene conexión.</string>
+    <string name="detalle_ultima_comprobacion">Última comprobación: %1$s</string>
+    <string name="detalle_seccion_info">Información</string>
+    <string name="detalle_url">URL</string>
+    <string name="detalle_cliente">Cliente</string>
+    <string name="detalle_monitorizacion">Monitorización</string>
+    <string name="detalle_monitorizado_si">Activa</string>
+    <string name="detalle_monitorizado_no">Pausada (no se comprueba)</string>
 
     <!-- Acerca de (maquetación estática, fase 1) -->
     <string name="acerca_descripcion">StudioApp centraliza el estado de tus sitios web y aplicaciones: disponibilidad, tiempo de respuesta, caducidad del certificado SSL y del dominio, y último despliegue.</string>
