@@ -108,12 +108,27 @@ Tener la persistencia local completa (Entity, DAO, Database Singleton y Reposito
 
 ### Problemas y soluciones
 1. **El emulador API 37 no aguanta las pruebas.** Durante `connectedDebugAndroidTest` el emulador `Medium_Phone` (imagen con Play Store, API 37) se desconectó a mitad. Gradle terminó con "BUILD SUCCESSFUL" pero **sin resultados de tests**, así que la prueba no cuenta como hecha. Decisión: dejar de lanzar emuladores desde la terminal. Los tests y la app se ejecutan desde Android Studio, en los AVD de API 26 y API 33 (imágenes *Google APIs*, más ligeras).
+2. **No había AVD de API 26 ni API 33** (solo las imágenes de sistema). Como no está instalado `avdmanager` (cmdline-tools), se crearon a mano copiando la configuración de un AVD existente: `~/.android/avd/Pixel_API33.ini` + `Pixel_API33.avd/config.ini` (Pixel 7, 1080×2400, 420 dpi, imagen `android-33/google_apis/x86_64`) y `Pixel_Small_API26` (Pixel 4a, 1080×2340, 440 dpi, imagen `android-26/google_apis/x86_64`). Aparecen en el Device Manager de Android Studio como cualquier otro.
+3. **Con la imagen API 33 *Google APIs* el emulador arranca en ~1 min con carga ~5**, frente a la carga ~30 de la de API 37 con Play Store. Con el permiso del autor, desde ahora las pruebas se lanzan en este AVD.
+4. **La terminal se comía las barras invertidas** (`\\` → `\`) incluso dentro de un heredoc. Era la causa del fallo de `settings.gradle.kts` del Sprint 0 y también estropeó los primeros `.ini` de los AVD. Solución: los archivos con rutas de Windows se generan con un script Python guardado en un archivo.
 
 ### Verificación
 - [x] `compileDebugKotlin` y `assembleDebug` → BUILD SUCCESSFUL en cada commit.
 - [x] KSP genera `AppDatabase_Impl.kt` y `SitioDao_Impl.kt` (`app/build/generated/ksp/`): las consultas SQL se validaron al compilar.
 - [x] `assembleDebugAndroidTest` → los tests compilan.
-- [ ] **Pendiente:** ejecutar `SitioDaoTest` en un AVD (7 pruebas) y anotar el resultado aquí.
+- [x] **`SitioDaoTest` en el AVD `Pixel_API33` (Android 13): 7 tests, 0 fallos, 100 %** (`gradlew connectedDebugAndroidTest`).
+
+![Informe de tests del Sprint 1](capturas/tests/sprint1_SitioDaoTest_api33.png)
+
+| Test | Qué demuestra | Resultado |
+|---|---|---|
+| `insertar_asignaIdYSePuedeLeerPorId` | CREATE + READ por id; valores por defecto | ✅ |
+| `obtenerPorId_inexistente_devuelveNull` | Un id que no existe no lanza error | ✅ |
+| `observarTodos_ordenaFavoritosPrimeroYLuegoPorNombre` | La consulta `ORDER BY favorito DESC, nombre COLLATE NOCASE` | ✅ |
+| `actualizar_cambiaElCheckboxMonitorizado` | UPDATE del Checkbox; el enum se guarda y se recupera | ✅ |
+| `borrar_eliminaElSitio` | DELETE | ✅ |
+| `flow_emiteListaNuevaTrasCadaEscritura` | Reactividad: el Flow refleja cada escritura | ✅ |
+| `persistencia_losDatosSiguenTrasCerrarYReabrirLaBaseDeDatos` | **Persistencia real en archivo** tras cerrar y reabrir | ✅ |
 
 ### Cómo explicarlo en la defensa
 - *¿Cómo opera tu @Dao?* Es una interfaz con anotaciones. KSP genera en compilación `SitioDao_Impl` con el SQL real. `@Insert/@Update/@Delete` trabajan por clave primaria. `@Query` es SQL que Room valida al compilar. Las funciones `suspend` no bloquean el hilo principal. La que devuelve `Flow` vuelve a emitir cada vez que cambia la tabla.
