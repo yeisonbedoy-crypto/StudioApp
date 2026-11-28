@@ -198,3 +198,72 @@ Crear la capa de lógica: un ViewModel por pantalla, con estado observable y cor
 - *¿Qué hace `stateIn` y por qué `WhileSubscribed(5000)`?* Convierte el Flow frío de Room en un `StateFlow` con valor inicial dentro de `viewModelScope`. Mantiene la consulta viva 5 s tras dejar de observarla: una rotación no la relanza, pero si la app pasa a segundo plano se para.
 - *¿Por qué `_uiState` privado y `uiState` público?* Solo el ViewModel puede cambiar el estado; la pantalla solo lo lee. Así la UI no puede saltarse la lógica.
 - *¿Cómo sabes que la lógica funciona sin la interfaz?* Con los tests unitarios y un DAO falso en memoria. Es una de las ventajas de separar capas.
+
+
+---
+
+## Sprint 3 · Navegación (sealed class, NavHost y Drawer)
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/3-navegacion` · **Criterio de la rúbrica:** 3 (Navegación y paso de parámetros, 20 %)
+
+### Objetivo
+Conectar todas las pantallas con Navigation Compose: rutas en una `sealed class`, `NavHost` con argumentos, menú lateral `ModalNavigationDrawer` y barra superior con hamburguesa.
+
+### Qué se hizo
+| Paso | Archivo(s) | Commit |
+|---|---|---|
+| Rutas | `navigation/Ruta.kt` | `feat(navigation): definir rutas con sealed class Ruta` |
+| Drawer, barra superior y "Acerca de" | `ui/components/AppDrawer.kt`, `ui/components/StudioTopBar.kt`, `ui/screens/AcercaDeScreen.kt`, `strings.xml` | `feat(ui): añadir Drawer, barra superior común y pantalla Acerca de` |
+| Grafo de navegación | `navigation/AppNavHost.kt`, `MainActivity.kt`, pantallas provisionales | `feat(navigation): añadir NavHost con ModalNavigationDrawer` |
+
+### Mapa de navegación
+```
+                 ┌──────────── Drawer (hamburguesa o gesto) ────────────┐
+                 ▼                         ▼                            ▼
+          [panel] (inicio)          [nuevo_sitio]                [acerca_de]
+              │ pulsar sitio
+              ▼
+     [detalle/{sitioId}] ──(lápiz, Sprint 6)──▶ [editar/{sitioId}]
+              ▲ volver: popBackStack()                │ volver / guardar
+              └───────────────────────────────────────┘
+```
+
+| Ruta | Tipo | Argumento | Desde dónde se llega |
+|---|---|---|---|
+| `panel` | Simple (inicio) | — | Arranque, Drawer |
+| `nuevo_sitio` | Simple | — | Drawer (y FAB del Panel en el Sprint 4) |
+| `acerca_de` | Simple | — | Drawer |
+| `detalle/{sitioId}` | Con parámetro | `sitioId: Int` | Pulsar un sitio del Panel |
+| `editar/{sitioId}` | Con parámetro | `sitioId: Int` | Botón editar del Detalle (Sprint 6) |
+
+### Decisiones
+- **Drawer en vez de BottomBar:** los mockups no tienen barra inferior y así queda toda la altura para la lista. Es además la opción de la fase 6.
+- **Gesto del Drawer desactivado en Detalle y Editar** (`gesturesEnabled`): en esas pantallas se vuelve con la flecha, no hay menú.
+- **Desde el Drawer:** `popUpTo(panel)` + `launchSingleTop`. El Panel queda siempre como base de la pila (atrás desde cualquier sección vuelve al Panel) y no se apilan pantallas repetidas.
+- **Las pantallas no reciben el `NavController`**, solo lambdas (`onSitioClick`, `onVolver`, `onAbrirMenu`). Así no dependen de la navegación y se pueden previsualizar.
+- **Una barra superior común** (`StudioTopBar`): hamburguesa en las pantallas principales y flecha de volver en las secundarias.
+- **"Acerca de" completa ya en este sprint:** es la maquetación estática de la fase 1 (avatar circular con `clip(CircleShape)` + `border`), con `verticalScroll` para la rotación.
+- **Panel, Detalle y Formulario provisionales:** el Panel ya lee los sitios reales de Room a través de `SitiosViewModel`, y el Detalle muestra el `id` recibido y el nombre cargado con `DetalleSitioViewModel`. Así se comprueba la navegación con parámetros antes de diseñar las pantallas finales.
+
+### Problemas y soluciones
+1. **`BuildConfig` no existía.** Desde AGP 8 no se genera por defecto. Se activó con `buildFeatures { buildConfig = true }` para mostrar la versión en "Acerca de".
+2. **Automatización de las pruebas en el emulador.** Para capturar evidencias sin intervención se preparó un script (`emu.sh`, fuera del repositorio) que pulsa elementos por su texto con `uiautomator dump` + `adb shell input tap` y guarda capturas con `screencap`.
+
+### Verificación (emulador Pixel_API33, Android 13)
+- [x] `assembleDebug` → BUILD SUCCESSFUL; `installDebug` correcto.
+- [x] Al primer arranque se crea la BD y aparecen los 5 sitios de ejemplo (callback `onCreate` del Sprint 1).
+- [x] Pulsar `blog-agencia.com` abre el detalle con **"id = 3"** y el nombre correcto cargado de Room → el argumento viaja y se recibe bien.
+- [x] La flecha de volver regresa al Panel (`popBackStack`).
+- [x] La hamburguesa abre el Drawer; el ítem de la pantalla actual aparece resaltado.
+- [x] Drawer → "Acerca de" y Drawer → "Añadir sitio" funcionan; el botón atrás del sistema vuelve al Panel.
+
+| Panel (provisional) | Detalle con parámetro | Drawer | Acerca de |
+|---|---|---|---|
+| ![](capturas/app/sprint3_api33_panel_provisional.png) | ![](capturas/app/sprint3_api33_detalle_parametro.png) | ![](capturas/app/sprint3_api33_drawer.png) | ![](capturas/app/sprint3_api33_acerca_de.png) |
+
+**Pendiente de estilo (Sprint 4):** el Drawer usa los tonos lilas por defecto de Material 3 (`surfaceContainerLow`, `secondaryContainer`). Hay que definirlos en el tema con la paleta de los mockups.
+
+### Cómo explicarlo en la defensa
+- *¿Cómo viajan los parámetros en tu sealed class?* `Ruta.Detalle.crearRuta(3)` genera `"detalle/3"`. El `NavHost` tiene el patrón `"detalle/{sitioId}"` con `navArgument("sitioId") { type = NavType.IntType }`, así que extrae el 3, lo convierte a `Int` y lo guarda en los argumentos del `NavBackStackEntry`. La pantalla lo lee con `arguments?.getInt("sitioId")` y `LaunchedEffect(sitioId)` lanza la carga en el ViewModel.
+- *¿Por qué el Drawer se abre con `scope.launch`?* `drawerState.open()` y `close()` son funciones `suspend` (animan el menú), así que necesitan una corrutina; `rememberCoroutineScope()` da una ligada a la composición.
+- *¿Qué pasa con los ViewModels al navegar?* Cada destino tiene su propio `ViewModelStore`: el ViewModel vive mientras el destino esté en la pila y se destruye al hacer `popBackStack()`.
