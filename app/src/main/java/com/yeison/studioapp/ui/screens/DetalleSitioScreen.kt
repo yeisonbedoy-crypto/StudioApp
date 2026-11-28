@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,14 +35,21 @@ import com.yeison.studioapp.viewmodel.DetalleUiState
 fun DetalleSitioScreen(
     sitioId: Int,
     viewModel: DetalleSitioViewModel,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    onEditar: () -> Unit
 ) {
     // Se ejecuta al entrar en la pantalla y solo se repite si cambia sitioId (fase 7).
     LaunchedEffect(sitioId) { viewModel.cargarDetalle(sitioId) }
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = { StudioTopBar(stringResource(R.string.titulo_detalle), onVolver = onVolver) },
+        topBar = {
+            StudioTopBar(stringResource(R.string.titulo_detalle), onVolver = onVolver) {
+                IconButton(onClick = onEditar) {
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_editar))
+                }
+            }
+        },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize().padding(16.dp)) {
