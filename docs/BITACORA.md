@@ -613,3 +613,30 @@ Revisar el proyecto antes de las pruebas finales: textos y colores fijos, recurs
 2. **Gradle `installDebug` y `connectedDebugAndroidTest` a la vez chocan** (los dos instalan la APK). Se ejecutan por separado.
 3. **Observación API 26:** al abrir la app sin haber tocado la pantalla, el buscador aparece con el foco (borde azul, sin teclado). Es el comportamiento de Android 8 cuando el emulador aún no está en "modo táctil"; en cuanto se toca la pantalla desaparece. Es solo estético y no afecta al uso.
 4. **Prueba de API 34 / tableta** (opcional en la UT1): no se hizo por tiempo y recursos del equipo. La interfaz ya se adapta al ancho (rejilla de métricas, `weight`, scroll), así que queda como mejora.
+
+
+---
+
+## Sprint 10 · Entrega
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/10-entrega` · **Criterio de la rúbrica:** 5 (entregables)
+
+### Qué se hizo
+- **README.md final** con lo que pide la actividad: alcance de los mockups implementado y justificación de lo pospuesto o adaptado, comparativas Mockup UT1 vs app en **2 AVD** (API 26 y API 33), sección **"Uso de IA"**, arquitectura, tabla de cumplimiento de la rúbrica y resultados de las pruebas.
+- **docs/ARQUITECTURA.md:** guía técnica con las clases reales y los flujos completos, pensada para la defensa oral.
+- Comprobado que todas las imágenes enlazadas en el README y en la bitácora existen.
+
+### Estado final del proyecto
+| Indicador | Valor |
+|---|---|
+| Archivos Kotlin de la app | 32 (por paquetes `data`, `viewmodel`, `navigation`, `ui`, `util`) |
+| Tests | 7 instrumentados (API 26 y 33) + 27 unitarios, todos en verde |
+| Lint | 0 errores |
+| Textos fijos en la UI | 0 |
+| Commits | > 55, en 11 ramas de sprint fusionadas con `--no-ff` |
+
+### ⚠️ Pendiente: decisiones del autor
+1. **Barra inferior de la maqueta HTML** ("Sitios · Avisos · Ajustes"). Ahora se usa solo el Drawer; el README lo justifica. Opción B: añadir la BottomBar (Avisos = caídos y caducidades próximas). Ver Sprint 4.
+2. **Ruta del proyecto con tildes y `º`.** Moverlo a una ruta sin ellos (p. ej. `E:\PGL\StudioApp`) arreglaría los tests unitarios en Android Studio y permitiría quitar `android.overridePathCheck`. Ver Sprint 2.
+3. **Revisión del código y ensayo de la defensa:** leer `docs/ARQUITECTURA.md` y las secciones "Cómo explicarlo en la defensa" de cada sprint. Preguntas típicas en `CONTEXTO_PROYECTO.md` §19.
+4. **Entrega en Moodle:** enlace al repositorio (opción A) o `File > Export > Export to Zip File…` (opción B). No hacer commits después de la hora de cierre.

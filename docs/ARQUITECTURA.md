@@ -1,0 +1,164 @@
+# Arquitectura de StudioApp · Guía técnica
+
+Explica cómo funciona la app por dentro con las clases tal como han quedado en el código. Sirve para revisar el proyecto y preparar la defensa oral: cada apartado termina con lo que hay que saber contar.
+
+---
+
+## 1. Vista general
+
+```
+┌──────────────────────────── UI · Jetpack Compose (ui/) ─────────────────────────────┐
+│ PanelScreen   DetalleSitioScreen   FormularioSitioScreen   AcercaDeScreen            │
+│ componentes: SitioCard · MetricaCard · AppDrawer · StudioTopBar · EstadoVisual · BannerAviso │
+└───────────▲──────────────────────────────────────────────────────┬──────────────────┘
+            │ estado (StateFlow / mutableStateOf)                  │ eventos
+┌───────────┴──────────────────── ViewModel (viewmodel/) ──────────▼──────────────────┐
+│ SitiosViewModel        DetalleSitioViewModel        SitioFormViewModel               │
+│        └──────────── creados por AppViewModelFactory ─────────────┘                  │
+└───────────┬──────────────────────────────────────────────────────────────────────────┘
+            ▼
+┌───────── SitioRepository (data/repository) ─────────┐   ┌──── data/network ─────────┐
+│ sitios: Flow · obtenerPorId · insertar · actualizar │   │ HttpComprobadorSitio      │
+│ borrar · registrarComprobacion                      │   │ ConectividadAndroid       │
+└───────────┬─────────────────────────────────────────┘   └───────────────────────────┘
+            ▼
+┌───────── Room (data/local) ─────────────────────────┐
+│ SitioEntity (tabla "sitios") · SitioDao · AppDatabase (Singleton) · archivo studioapp.db │
+└──────────────────────────────────────────────────────┘
+```
+
+**Quién crea las dependencias:** `StudioApplication` (registrada en el Manifest) crea con `by lazy` la base de datos, el repositorio, el comprobador HTTP y el monitor de conectividad. `MainActivity` los pasa a `AppViewModelFactory`. No se usa Hilt ni Koin (prohibidos en la actividad).
+
+---
+
+## 2. Capa de datos (Room)
+
+| Clase | Qué es | Detalle clave |
+|---|---|---|
+| `EstadoSitio` | enum OK / LENTO / CAIDO / DESCONOCIDO | Room lo guarda como texto, sin `TypeConverter` |
+| `SitioEntity` | `@Entity(tableName = "sitios")` | PK autogenerada; fechas de caducidad como `epochDay` (se calculan los días al pintar) |
+| `SitioDao` | `@Dao` | `observarTodos(): Flow<List<…>>` (no suspend), `obtenerPorId` (suspend), `@Insert`, `@Update`, `@Delete` |
+| `AppDatabase` | `@Database`, Singleton | `@Volatile` + `synchronized` con doble comprobación, `applicationContext` |
+| `DatosEjemplo` | `RoomDatabase.Callback` | `onCreate` inserta los 5 sitios de los mockups con `ContentValues` (solo la primera vez) |
+| `SitioRepository` | Única puerta a los datos | Además del CRUD, `registrarComprobacion(id, resultado)` relee el sitio antes de escribir |
+
+**Para la defensa:**
+- KSP genera en compilación `SitioDao_Impl` y `AppDatabase_Impl` (se ven en `app/build/generated/ksp`). Room valida el SQL de `@Query` al compilar.
+- `Flow` + Room: tras cualquier `INSERT/UPDATE/DELETE` en `sitios`, Room vuelve a ejecutar la consulta y el Flow emite la lista nueva. Por eso nadie recarga a mano.
+- Singleton: abrir la BD es caro y dos instancias podrían pisarse.
+
+---
+
+## 3. Capa de red
+
+| Clase | Qué hace |
+|---|---|
+| `ComprobadorSitio` (interfaz) / `HttpComprobadorSitio` | GET con `HttpURLConnection` dentro de `withContext(Dispatchers.IO)`; mide los ms y clasifica: 5xx o sin respuesta → CAÍDO, > 1 s → LENTO, resto → OK |
+| `Conectividad` (interfaz) / `ConectividadAndroid` | `callbackFlow` sobre `ConnectivityManager.registerDefaultNetworkCallback`; emite `true/false` y `awaitClose` da de baja el callback |
+
+Son interfaces para poder usar dobles en los tests (`FakeComprobador`, `FakeConectividad`).
+
+---
+
+## 4. Capa de lógica (ViewModels)
+
+### `SitiosViewModel` — Panel
+```kotlin
+val uiState: StateFlow<PanelUiState> =
+    combine(repository.sitios, busqueda, soloCaidos, hayConexion, comprobando) { … PanelUiState(…) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PanelUiState())
+```
+- Combina 5 flujos: la lista de Room, los dos filtros, la red y "comprobando".
+- Calcula los chips (`sitiosOk`, `sitiosCaidos`, `avisosCaducidad`) y la última comprobación.
+- Eventos: `onBusquedaChange`, `onSoloCaidosChange`, `alternarMonitorizado`, `alternarFavorito`, `borrar`, `comprobarTodos`.
+- `comprobarTodos()`: si no hay red no hace nada; si la hay, `async` por cada sitio **monitorizado** + `awaitAll()`.
+
+### `DetalleSitioViewModel` — Detalle (patrón de la fase 7)
+```kotlin
+sealed interface DetalleUiState {
+    data object Cargando : DetalleUiState
+    data class Exito(val sitio: SitioEntity, val comprobando: Boolean = false) : DetalleUiState
+    data class Error(@param:StringRes val mensaje: Int) : DetalleUiState
+}
+```
+- `cargarDetalle(id)`: `Cargando` → `withContext(Dispatchers.IO) { repository.obtenerPorId(id) }` → `Exito` o `Error(R.string…)`.
+- `reintentarComprobacion()`: `Exito(comprobando = true)` → petición → `registrarComprobacion` → `Exito(actualizado)`.
+- El dispatcher entra por el constructor (por defecto `Dispatchers.IO`) para poder probarlo.
+
+### `SitioFormViewModel` + `SitioFormState` — Formulario (fase 2)
+- Estado con `mutableStateOf` (la UT2 admite `StateFlow` o `mutableStateOf`; el proyecto usa los dos).
+- `SitioFormState.esValido` = nombre no vacío + URL `https://` con dominio + fechas vacías o `AAAA-MM-DD` válidas.
+- `guardar()`: INSERT si `id == 0`; UPDATE si es edición, conservando estado, ms, uptime y última comprobación.
+- `cargarParaEditar(id)` solo carga una vez, para no perder lo escrito al rotar.
+
+### `AppViewModelFactory`
+```kotlin
+class AppViewModelFactory(repository, comprobador, conectividad) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
+        modelClass.isAssignableFrom(SitiosViewModel::class.java) -> SitiosViewModel(repository, comprobador, conectividad)
+        …
+        else -> throw IllegalArgumentException("ViewModel desconocido: …")
+    } as T
+}
+```
+**Para la defensa:** `viewModel(factory = factory)` busca primero en el `ViewModelStore` del destino de navegación. Si el ViewModel ya existe lo devuelve (así sobrevive a la rotación); si no, llama a `create()`. Hace falta porque los ViewModels tienen parámetros en el constructor.
+
+---
+
+## 5. Navegación
+
+```kotlin
+sealed class Ruta(val path: String) {
+    data object Panel : Ruta("panel")
+    data object NuevoSitio : Ruta("nuevo_sitio")
+    data object AcercaDe : Ruta("acerca_de")
+    data object Detalle : Ruta("detalle/{sitioId}") { fun crearRuta(sitioId: Int) = "detalle/$sitioId" }
+    data object Editar  : Ruta("editar/{sitioId}")  { fun crearRuta(sitioId: Int) = "editar/$sitioId" }
+}
+```
+
+**Cómo viaja el `id` (pulsar la tarjeta del sitio 3):**
+1. `SitioCard.onClick` → `onSitioClick(3)` → `navController.navigate(Ruta.Detalle.crearRuta(3))` → `"detalle/3"`.
+2. `AppNavHost` tiene `composable(Ruta.Detalle.path, arguments = listOf(navArgument("sitioId") { type = NavType.IntType }))`.
+3. Navigation encaja el patrón, convierte `"3"` a `Int` y lo guarda en `backStackEntry.arguments`.
+4. `getInt("sitioId")` → `DetalleSitioScreen(sitioId = 3, …)` → `LaunchedEffect(3) { viewModel.cargarDetalle(3) }`.
+
+**Drawer:** `ModalNavigationDrawer` + `rememberDrawerState`; `open()` y `close()` son `suspend` y se lanzan con `rememberCoroutineScope()`. Desde el Drawer: `popUpTo(panel)` + `launchSingleTop`. El gesto se desactiva en Detalle y Editar.
+
+---
+
+## 6. Flujos completos
+
+### Marcar "Monitorizado" (UPDATE reactivo)
+`Checkbox` → `viewModel.alternarMonitorizado(sitio)` → `viewModelScope.launch { repository.actualizar(sitio.copy(monitorizado = !…)) }` → Room `UPDATE` → `Flow` emite → `stateIn` → `collectAsStateWithLifecycle()` → recomposición.
+
+### Alta de un sitio
+FAB o Drawer → `nuevo_sitio` → cada tecla llama a `onNombreChange…` → `formState` cambia → el botón se habilita cuando `esValido` → `guardar()` → `INSERT` → `guardado = true` → `LaunchedEffect(guardado)` → `popBackStack()` → el Panel ya muestra el sitio (el Flow emitió).
+
+### Comprobar ahora (↻)
+`comprobarTodos()` → sin red: nada → con red: `comprobando = true` → por cada monitorizado `async { comprobador.comprobar(url) }` (IO) → `registrarComprobacion` (UPDATE) → `awaitAll()` → `comprobando = false`. Cada UPDATE repinta su tarjeta.
+
+### Sin conexión
+`ConnectivityManager` → `onLost` → `trySend(false)` → `hayConexion` → `PanelUiState.hayConexion = false` → banner ámbar y ↻ desactivado. Los datos siguen viéndose porque vienen de Room.
+
+---
+
+## 7. Interfaz y recursos
+- **Todos los textos** en `res/values/strings.xml` (`tools:locale="es"`), con parámetros (`%1$s`, `%1$d`) y `plurals` (`one`/`many`/`other`). Los `contentDescription` también.
+- **Paleta** de la maqueta UT1 en `ui/theme/Color.kt`; ningún color fijo fuera del tema.
+- **Adaptabilidad:** `weight(1f)`, `verticalScroll`, `imePadding`, cabecera dentro de la `LazyColumn`, rejilla de métricas de 1 o 2 columnas según el ancho (`BoxWithConstraints`, 360 dp).
+- **Accesibilidad:** el semáforo siempre lleva texto o `contentDescription` ("Estado: Caída"); filas de Checkbox pulsables enteras (`toggleable`).
+
+---
+
+## 8. Tests
+
+| Archivo | Tipo | Qué demuestra |
+|---|---|---|
+| `androidTest/…/SitioDaoTest` | Instrumentado (emulador) | CRUD real en Room, orden, reactividad del Flow, persistencia en archivo |
+| `test/…/ViewModelsTest` | Unitario | Panel (resumen, filtros, reactividad), Detalle (Éxito/Error), Formulario (validar, insertar, editar), Factory |
+| `test/…/ComprobacionTest` | Unitario | Clasificación HTTP, `registrarComprobacion`, solo monitorizados, sin red |
+| `test/…/SitioFormStateTest` | Unitario | Reglas de validación y conversión formulario ↔ entidad |
+| `test/…/FormatosTest` | Unitario | Días hasta caducidad, umbral de 30 días, formatos de hora |
+
+Dobles de prueba: `FakeSitioDao` (lista en memoria con `MutableStateFlow`), `FakeComprobador`, `FakeConectividad`, y `MainDispatcherRule` (sustituye `Dispatchers.Main`).
