@@ -23,7 +23,8 @@ Explica cómo funciona la app por dentro con las clases tal como han quedado en 
 └───────────┬─────────────────────────────────────────┘   └───────────────────────────┘
             ▼
 ┌───────── Room (data/local) ─────────────────────────┐
-│ SitioEntity (tabla "sitios") · SitioDao · AppDatabase (Singleton) · archivo studioapp.db │
+│ SitioEntity ("sitios") 1──N ComprobacionEntity ("comprobaciones") · SitioDao · ComprobacionDao │
+│ AppDatabase v2 (Singleton, MIGRACION_1_2) · archivo studioapp.db                          │
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -38,14 +39,18 @@ Explica cómo funciona la app por dentro con las clases tal como han quedado en 
 | `EstadoSitio` | enum OK / LENTO / CAIDO / DESCONOCIDO | Room lo guarda como texto, sin `TypeConverter` |
 | `SitioEntity` | `@Entity(tableName = "sitios")` | PK autogenerada; fechas de caducidad como `epochDay` (se calculan los días al pintar) |
 | `SitioDao` | `@Dao` | `observarTodos(): Flow<List<…>>` (no suspend), `obtenerPorId` (suspend), `@Insert`, `@Update`, `@Delete` |
-| `AppDatabase` | `@Database`, Singleton | `@Volatile` + `synchronized` con doble comprobación, `applicationContext` |
+| `ComprobacionEntity` (Sprint 11) | `@Entity(tableName = "comprobaciones")` | Historial: `sitioId` con `@ForeignKey(onDelete = CASCADE)` e `@Index`, `momento`, `estado`, `tiempoMs` |
+| `ComprobacionDao` (Sprint 11) | `@Dao` | `insertar`, `contarDesde`, `contarRespondidasDesde` (OK o LENTO), `borrarAnterioresA` |
+| `AppDatabase` | `@Database`, Singleton | `@Volatile` + `synchronized` con doble comprobación, `applicationContext`. **Versión 2** con `MIGRACION_1_2` (crea la tabla y el índice sin tocar `sitios`); esquemas exportados en `app/schemas/` |
 | `DatosEjemplo` | `RoomDatabase.Callback` | `onCreate` inserta los 5 sitios de los mockups con `ContentValues` (solo la primera vez) |
-| `SitioRepository` | Única puerta a los datos | Además del CRUD, `registrarComprobacion(id, resultado)` relee el sitio antes de escribir |
+| `SitioRepository` | Única puerta a los datos | Además del CRUD, `registrarComprobacion(id, resultado)`: en **una transacción** relee el sitio, inserta la comprobación en el historial, purga lo de más de 30 días, recalcula `uptime30d` y guarda la caducidad SSL leída. `contarComprobaciones` para el Detalle |
 
 **Para la defensa:**
 - KSP genera en compilación `SitioDao_Impl` y `AppDatabase_Impl` (se ven en `app/build/generated/ksp`). Room valida el SQL de `@Query` al compilar.
 - `Flow` + Room: tras cualquier `INSERT/UPDATE/DELETE` en `sitios`, Room vuelve a ejecutar la consulta y el Flow emite la lista nueva. Por eso nadie recarga a mano.
 - Singleton: abrir la BD es caro y dos instancias podrían pisarse.
+- **Migración (Sprint 11):** al subir `version` de 1 a 2, Room ve que la BD instalada es la 1 y ejecuta `MIGRACION_1_2` una sola vez. Sin ella la app fallaría al abrir la BD; con `fallbackToDestructiveMigration` se perderían los sitios. `MigracionTest` lo comprueba con `MigrationTestHelper` y los JSON de `app/schemas/`.
+- **Transacción:** `StudioApplication` pasa al repositorio `{ bloque -> database.withTransaction { bloque() } }`. En los tests unitarios la transacción solo ejecuta el bloque, así el repositorio no depende de `AppDatabase`.
 
 ---
 
@@ -53,7 +58,7 @@ Explica cómo funciona la app por dentro con las clases tal como han quedado en 
 
 | Clase | Qué hace |
 |---|---|
-| `ComprobadorSitio` (interfaz) / `HttpComprobadorSitio` | GET con `HttpURLConnection` dentro de `withContext(Dispatchers.IO)`; mide los ms y clasifica: 5xx o sin respuesta → CAÍDO, > 1 s → LENTO, resto → OK |
+| `ComprobadorSitio` (interfaz) / `HttpComprobadorSitio` | GET con `HttpURLConnection` dentro de `withContext(Dispatchers.IO)`; mide los ms y clasifica: 5xx o sin respuesta → CAÍDO, > 1 s → LENTO, resto → OK. **Sprint 11:** si es `HttpsURLConnection`, lee `serverCertificates[0].notAfter` (caducidad SSL) sin hacer otra petición |
 | `Conectividad` (interfaz) / `ConectividadAndroid` | `callbackFlow` sobre `ConnectivityManager.registerDefaultNetworkCallback`; emite `true/false` y `awaitClose` da de baja el callback |
 
 Son interfaces para poder usar dobles en los tests (`FakeComprobador`, `FakeConectividad`).
@@ -136,7 +141,7 @@ sealed class Ruta(val path: String) {
 FAB o Drawer → `nuevo_sitio` → cada tecla llama a `onNombreChange…` → `formState` cambia → el botón se habilita cuando `esValido` → `guardar()` → `INSERT` → `guardado = true` → `LaunchedEffect(guardado)` → `popBackStack()` → el Panel ya muestra el sitio (el Flow emitió).
 
 ### Comprobar ahora (↻)
-`comprobarTodos()` → sin red: nada → con red: `comprobando = true` → por cada monitorizado `async { comprobador.comprobar(url) }` (IO) → `registrarComprobacion` (UPDATE) → `awaitAll()` → `comprobando = false`. Cada UPDATE repinta su tarjeta.
+`comprobarTodos()` → sin red: nada → con red: `comprobando = true` → por cada monitorizado `async { comprobador.comprobar(url) }` (IO, devuelve estado, ms y caducidad SSL) → `registrarComprobacion` (transacción: INSERT en `comprobaciones` + DELETE de lo antiguo + COUNT + UPDATE del sitio con uptime y SSL) → `awaitAll()` → `comprobando = false`. Cada UPDATE repinta su tarjeta.
 
 ### Sin conexión
 `ConnectivityManager` → `onLost` → `trySend(false)` → `hayConexion` → `PanelUiState.hayConexion = false` → banner ámbar y ↻ desactivado. Los datos siguen viéndose porque vienen de Room.
@@ -156,9 +161,11 @@ FAB o Drawer → `nuevo_sitio` → cada tecla llama a `onNombreChange…` → `f
 | Archivo | Tipo | Qué demuestra |
 |---|---|---|
 | `androidTest/…/SitioDaoTest` | Instrumentado (emulador) | CRUD real en Room, orden, reactividad del Flow, persistencia en archivo |
+| `androidTest/…/ComprobacionDaoTest` | Instrumentado | Conteos, purga, borrado en cascada |
+| `androidTest/…/MigracionTest` | Instrumentado | La migración 1→2 conserva los sitios y el esquema coincide con `2.json` |
 | `test/…/ViewModelsTest` | Unitario | Panel (resumen, filtros, reactividad), Detalle (Éxito/Error), Formulario (validar, insertar, editar), Factory |
-| `test/…/ComprobacionTest` | Unitario | Clasificación HTTP, `registrarComprobacion`, solo monitorizados, sin red |
+| `test/…/ComprobacionTest` | Unitario | Clasificación HTTP, `registrarComprobacion`, solo monitorizados, sin red, caducidad SSL, cálculo y purga del uptime |
 | `test/…/SitioFormStateTest` | Unitario | Reglas de validación y conversión formulario ↔ entidad |
 | `test/…/FormatosTest` | Unitario | Días hasta caducidad, umbral de 30 días, formatos de hora |
 
-Dobles de prueba: `FakeSitioDao` (lista en memoria con `MutableStateFlow`), `FakeComprobador`, `FakeConectividad`, y `MainDispatcherRule` (sustituye `Dispatchers.Main`).
+Dobles de prueba: `FakeSitioDao` (lista en memoria con `MutableStateFlow`), `FakeComprobacionDao`, `FakeComprobador`, `FakeConectividad`, y `MainDispatcherRule` (sustituye `Dispatchers.Main`).

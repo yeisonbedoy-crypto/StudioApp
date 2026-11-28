@@ -644,9 +644,9 @@ Revisar el proyecto antes de las pruebas finales: textos y colores fijos, recurs
 
 ---
 
-## Sprint 11 · Datos reales (planificado)
+## Sprint 11 · Datos reales
 
-**Fecha de planificación:** 2026-11-28 · **Rama:** `sprint/11-datos-reales` · **Criterios de la rúbrica:** 2 (Room: segunda tabla, relación y migración) y 1 (lógica en ViewModel/Repository)
+**Fecha:** 2026-11-28 (plan e implementación) · **Rama:** `sprint/11-datos-reales` · **Criterios de la rúbrica:** 2 (Room: segunda tabla, relación y migración) y 1 (lógica en ViewModel/Repository)
 
 ### Por qué
 Con la entrega del Sprint 10, la comprobación de estado y los milisegundos ya son reales. Otros tres datos de la tarjeta y del detalle se escribían a mano o venían de los datos de ejemplo: la **caducidad del SSL**, el **uptime de 30 días** y el **último deploy**. Para que el autor use la app con sus proyectos reales, este sprint automatiza los dos primeros. Son los que más valor aportan con menos riesgo.
@@ -677,7 +677,7 @@ Con la entrega del Sprint 10, la comprobación de estado y los milisegundos ya s
   | `estado` | `EstadoSitio` | |
   | `tiempoMs` | Int? | |
 
-- **Nuevo DAO** `ComprobacionDao`: `insertar`, `contarDesde(sitioId, desde)`, `contarRespondidasDesde(sitioId, desde)` (estado OK o LENTO), `borrarAnterioresA(desde)` para no guardar más de 30 días, y `observarDeSitio(sitioId)`, que podría servir para una gráfica futura.
+- **Nuevo DAO** `ComprobacionDao`: `insertar`, `contarDesde(sitioId, desde)`, `contarRespondidasDesde(sitioId, desde)` (estado OK o LENTO) y `borrarAnterioresA(desde)` para no guardar más de 30 días. *(La consulta `observarDeSitio` del plan no se hizo: sin una gráfica que la use sería código muerto.)*
 - **Cálculo:** uptime = respondidas / total × 100 en los últimos 30 días. Se guarda en `SitioEntity.uptime30d`, así el Panel, el Detalle y sus ViewModels no cambian. Si un sitio aún no tiene historial, se mantiene el valor que tenía.
 - **Repositorio:** `registrarComprobacion` actualiza el sitio, inserta la fila del historial y recalcula el uptime dentro de **una transacción** (`withTransaction`), para que no quede a medias.
 - **Base de datos:** `version` 1 → 2 con una **`Migration(1, 2)` escrita a mano** (`CREATE TABLE` + `CREATE INDEX`), para que **no se pierdan los sitios** ya guardados. Se activa `exportSchema = true` con la carpeta `app/schemas/`, y un test con `MigrationTestHelper` comprueba que la migración conserva los datos.
@@ -715,9 +715,76 @@ En el Sprint 7 el emulador **Pixel 7 API 33** no resolvía nombres de dominio y 
 6. `docs: verificación con capturas, README (alcance y mejoras futuras), AI log`
 
 ### Definition of Done del sprint
-- [ ] Comprobar un dominio real (p. ej. `https://github.com`) rellena la caducidad del SSL sin escribirla.
-- [ ] Tras varias comprobaciones, el uptime cambia y el Detalle indica cuántas hay.
-- [ ] Al actualizar la app desde la versión 1 de la BD, los sitios siguen ahí (migración probada).
-- [ ] Al borrar un sitio se borra su historial (CASCADE).
-- [ ] Tests unitarios e instrumentados en verde, Lint sin errores y sin textos fijos.
-- [ ] Capturas en al menos un AVD con dominio real.
+- [x] Comprobar un dominio real (p. ej. `https://github.com`) rellena la caducidad del SSL sin escribirla.
+- [x] Tras varias comprobaciones, el uptime cambia y el Detalle indica cuántas hay.
+- [x] Al actualizar la app desde la versión 1 de la BD, los sitios siguen ahí (migración probada).
+- [x] Al borrar un sitio se borra su historial (CASCADE).
+- [x] Tests unitarios e instrumentados en verde, Lint sin errores y sin textos fijos.
+- [x] Capturas en al menos un AVD con dominio real.
+
+### Qué se hizo (commits)
+| Commit | Contenido |
+|---|---|
+| `docs: plan del Sprint 11…` | Plan de este apartado y diagnóstico de DNS |
+| `feat(red): leer la caducidad del certificado SSL…` | `ResultadoComprobacion.sslCaducaEpochDay`, `leerCaducidadSsl` (`HttpsURLConnection.serverCertificates` → `X509Certificate.notAfter`), `aEpochDay` y 3 tests |
+| `feat(datos): tabla comprobaciones, DAO y migración 1→2` | `ComprobacionEntity`, `ComprobacionDao`, `AppDatabase` v2 con `MIGRACION_1_2`, plugin de Room con `app/schemas/1.json` y `2.json`, `ComprobacionDaoTest` (4) y `MigracionTest` |
+| `feat(datos): uptime calculado en registrarComprobacion` | Transacción `withTransaction` inyectada desde `StudioApplication`; historial, purga de 30 días, uptime; `FakeComprobacionDao` y 4 tests |
+| `feat(ui): "según N comprobaciones"…` | `DetalleUiState.Exito.comprobaciones`, nota opcional en `MetricaCard`, ayuda "se rellena sola" en el campo SSL, `plurals` nuevos |
+
+### Decisiones
+- **Transacción inyectable.** El repositorio recibe una función `Transaccion`: en la app es `database.withTransaction { … }` y en los tests simplemente ejecuta el bloque. Así el repositorio sigue sin conocer `AppDatabase` y los tests unitarios no necesitan Room.
+- **El uptime se guarda en `SitioEntity.uptime30d`** en vez de calcularse cada vez que se pinta. El Panel y sus ViewModels no cambian, y el Flow de Room sigue repintando solo.
+- **Migración manual en lugar de `fallbackToDestructiveMigration()`.** La destructiva borraría los sitios del usuario al actualizar la app.
+- **`exportSchema = true` con el plugin `androidx.room`.** Los JSON del esquema se suben a Git y documentan cada versión de la BD.
+- **kotlinx-serialization fijada a 1.8.1** (ver Problemas).
+- **"Lento" cuenta como "responde"** para el uptime, igual que en el chip "N OK" del Panel desde el Sprint 4. El sitio está disponible, aunque vaya lento.
+
+### Verificación
+**1. Migración real en el emulador (no solo en el test).** El Pixel 7 API 33 tenía instalada la versión del Sprint 10 (BD versión 1, 5 sitios). Se instaló encima la nueva y se consultó la BD con `run-as … sqlite3`:
+
+| Antes (`PRAGMA user_version`) | Después |
+|---|---|
+| `1`, 5 sitios | `2`, **5 sitios**, tabla `comprobaciones` e índice `index_comprobaciones_sitioId` creados |
+
+| Antes (BD v1) | Después (BD v2) |
+|---|---|
+| ![](capturas/app/sprint11_api33_antes_migracion_v1.png) | ![](capturas/app/sprint11_api33_despues_migracion_v2.png) |
+
+**2. Proyectos reales del autor.** Se dio de alta `emekicafes.com` desde el formulario (captura con la nueva ayuda del campo SSL). Los otros 8 dominios del autor se cargaron directamente en la BD del emulador, y en el emulador se quitaron los 5 sitios de ejemplo; el código no cambia. Después se pulsó ↻ dos veces:
+
+| Sitio | 1ª comprobación | 2ª comprobación | SSL leído del certificado |
+|---|---|---|---|
+| emekicafes.com | Lento · 2470 ms | OK · 660 ms | 2027-02-19 (83 días) |
+| dragocafe.es | Lento · 2280 ms | OK · 655 ms | 2027-02-07 |
+| keyroncerrajeros.es | Lento · 2272 ms | OK · 660 ms | 2027-02-15 |
+| cerrajeroeficaz24h.com | Lento · 2719 ms | OK · 712 ms | 2027-02-04 |
+| web-yei / automatiza-nine / cerrademo-1 / exotic-five / renovaexp `.vercel.app` | Lento · 2260–2634 ms | OK · 647–808 ms | 2027-01-29 (62 días, certificado comodín de Vercel) |
+
+- Las caducidades SSL **no se escribieron a mano**: salen de los certificados.
+- El historial tiene **18 filas** (9 sitios × 2) y el Detalle muestra "100.0 % · según 2 comprobaciones".
+- **¿Por qué la 1ª comprobación sale "Lenta"?** Es una conexión en frío: resolver el DNS y negociar TLS por primera vez, todo en paralelo en un emulador. En la 2ª el DNS ya está en caché y todos bajan a ~0,7 s. La medida es correcta: el tiempo incluye la conexión completa, como lo vería un usuario que entra por primera vez.
+
+![Proyectos reales](capturas/comparativas/sprint11_datos_reales.png)
+
+| Formulario (SSL opcional) | Panel antes de comprobar |
+|---|---|
+| ![](capturas/app/sprint11_api33_formulario_ssl_opcional.png) | ![](capturas/app/sprint11_api33_reales_antes.png) |
+
+**3. Tests**
+
+| Suite | Resultado |
+|---|---|
+| Unitarios (`testDebugUnitTest`) | ✅ **34/34** (antes 27; +3 SSL, +4 uptime y aserciones nuevas en el Detalle) |
+| Instrumentados en Pixel 7 API 33 | ✅ **12/12**: `SitioDaoTest` 7, `ComprobacionDaoTest` 4, `MigracionTest` 1 |
+| Lint | ✅ 0 errores (solo avisos de versiones nuevas de dependencias, decisión del Sprint 8) |
+
+### Problemas encontrados
+1. **`MigracionTest` fallaba con `AbstractMethodError` en `kotlinx.serialization`.** `room-testing` lee los JSON del esquema con kotlinx-serialization-json 1.8.1, pero la app traía `serialization-core` 1.7.3 (por Navigation), y Gradle obliga a los tests instrumentados a usar las versiones de la app. Se diagnosticó con `gradlew :app:dependencies --configuration debugAndroidTestRuntimeClasspath` y se resolvió fijando `kotlinx-serialization-core` 1.8.1 en la app (versión menor compatible). Después: 12/12.
+2. **DNS del emulador API 33: resuelto.** Se arrancó en frío con `emulator -avd Pixel_API33 -dns-server 8.8.8.8,1.1.1.1 -no-snapshot-load` (opción 1 del plan). Justo tras arrancar todavía no resolvía; una vez `sys.boot_completed = 1` resolvió `google.com` y `emekicafes.com` (`DnsAddresses: [10.0.2.3, 10.0.2.4]`). Todas las pruebas con dominios reales de este sprint se hicieron así. **Para la próxima vez:** arrancar siempre el AVD API 33 con esas opciones (en Android Studio: *Device Manager → Edit → Show advanced settings*, o desde la terminal).
+
+### Cómo explicarlo en la defensa
+- **"¿Qué pasa con los datos del usuario si cambias la base de datos?"** Subo `version` de 1 a 2 y doy una `Migration(1, 2)` que solo hace `CREATE TABLE` e índice. Room la ejecuta una vez al abrir la BD antigua. Lo demuestra `MigracionTest` con `MigrationTestHelper` y la prueba real en el emulador.
+- **Relación entre tablas:** `@ForeignKey` con `CASCADE`. Al borrar un sitio, SQLite borra su historial (test `borrarSitio_borraSuHistorialEnCascada`). El `@Index` evita recorrer toda la tabla en cada consulta por `sitioId`.
+- **¿Por qué una transacción?** Insertar en el historial y actualizar el sitio son dos escrituras: si la segunda fallara, el uptime no cuadraría con el historial. `withTransaction` garantiza todo o nada.
+- **SSL sin petición extra:** el certificado ya llega en el *handshake* TLS de la propia comprobación; solo se lee su `notAfter`.
+
