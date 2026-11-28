@@ -1,9 +1,38 @@
 <resources>
     <string name="app_name" translatable="false">StudioApp</string>
+    <string name="app_subtitulo">Estado de tus sitios web en un vistazo</string>
 
-    <!-- Pantalla provisional del Sprint 0 (se sustituye por el Panel en el Sprint 4) -->
-    <string name="inicio_subtitulo">Estado de tus sitios web en un vistazo</string>
-    <string name="inicio_en_construccion">Proyecto configurado. Las pantallas llegan en los próximos sprints.</string>
+    <!-- Drawer (menú lateral) -->
+    <string name="drawer_iniciales" translatable="false">YB</string>
+    <string name="drawer_nombre" translatable="false">Yeison Bedoya</string>
+    <string name="drawer_rol">Freelance · Panel de sitios</string>
+    <string name="menu_panel">Panel</string>
+    <string name="menu_nuevo_sitio">Añadir sitio</string>
+    <string name="menu_acerca_de">Acerca de</string>
+
+    <!-- Títulos de pantalla -->
+    <string name="titulo_detalle">Detalle del sitio</string>
+    <string name="titulo_nuevo_sitio">Nuevo sitio</string>
+    <string name="titulo_editar_sitio">Editar sitio</string>
+    <string name="titulo_acerca_de">Acerca de</string>
+
+    <!-- Textos provisionales de los sprints en curso -->
+    <string name="provisional_formulario">El formulario llega en el Sprint 5.</string>
+    <string name="provisional_detalle_id">Sitio recibido por parámetro: id = %1$d</string>
+
+    <!-- Acerca de (maquetación estática, fase 1) -->
+    <string name="acerca_descripcion">StudioApp centraliza el estado de tus sitios web y aplicaciones: disponibilidad, tiempo de respuesta, caducidad del certificado SSL y del dominio, y último despliegue.</string>
+    <string name="acerca_seccion_autor">Autor</string>
+    <string name="acerca_seccion_tecnologias">Tecnologías</string>
+    <string name="acerca_tecnologias">Kotlin · Jetpack Compose · Material 3 · MVVM · Room · Navigation Compose · Corrutinas y Flow</string>
+    <string name="acerca_seccion_proyecto">Proyecto</string>
+    <string name="acerca_proyecto">Actividad UT2 · Programación Multimedia y Dispositivos Móviles · 2º DAM · CIFP Villa de Agüimes</string>
+    <string name="acerca_version">Versión %1$s</string>
+
+    <!-- Accesibilidad (contentDescription) -->
+    <string name="cd_abrir_menu">Abrir menú</string>
+    <string name="cd_volver">Volver</string>
+    <string name="cd_avatar">Avatar del autor</string>
 
     <!-- Errores -->
     <string name="error_sitio_no_encontrado">No se ha encontrado el sitio.</string>

@@ -17,3 +17,5 @@ Registro de uso de herramientas de IA, como exige el apartado 4.1 de la activida
 | 2026-11-28 | 2 | ViewModels y Factory | Escribió SitiosViewModel, DetalleSitioViewModel (+ DetalleUiState), SitioFormState, SitioFormViewModel y AppViewModelFactory, comentados para la defensa | Pendiente de revisión por el autor |
 | 2026-11-28 | 2 | Tests unitarios | Escribió FakeSitioDao, MainDispatcherRule y 16 tests; los ejecutó (16/16 en verde) | — |
 | 2026-11-28 | 2 | Diagnóstico de entorno | Detectó que Gradle usaba un JRE sin jlink y que los tests unitarios fallan por la ruta con caracteres no ASCII; lo demostró con una copia en ruta ASCII | Decisión pendiente del autor: mover el proyecto a una ruta sin tildes |
+| 2026-11-28 | 3 | Navegación | Escribió Ruta (sealed class), AppNavHost con ModalNavigationDrawer, AppDrawer, StudioTopBar y AcercaDeScreen; pantallas provisionales para probar el paso de parámetros | Verificado en el emulador API 33 con capturas |
+| 2026-11-28 | 3 | Automatización de pruebas | Script con uiautomator + adb para pulsar por texto y capturar pantallas | Script auxiliar fuera del repositorio |
