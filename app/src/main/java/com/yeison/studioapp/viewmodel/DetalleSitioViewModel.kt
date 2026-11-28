@@ -31,8 +31,14 @@ sealed interface DetalleUiState {
     /**
      * Sitio encontrado: la pantalla muestra sus métricas.
      * @property comprobando true mientras se ejecuta "Reintentar comprobación" (Sprint 7).
+     * @property comprobaciones cuántas comprobaciones de los últimos 30 días hay en el historial;
+     *           el uptime se calcula con ellas (Sprint 11). 0 = el uptime es un dato de ejemplo o manual.
      */
-    data class Exito(val sitio: SitioEntity, val comprobando: Boolean = false) : DetalleUiState
+    data class Exito(
+        val sitio: SitioEntity,
+        val comprobando: Boolean = false,
+        val comprobaciones: Int = 0
+    ) : DetalleUiState
 
     /**
      * Algo ha ido mal. Guardamos el ID de un texto de strings.xml (no el texto en sí),
@@ -73,8 +79,12 @@ class DetalleSitioViewModel(
             // pero así queda explícito y es imprescindible para operaciones de red.
             val sitio = withContext(ioDispatcher) { repository.obtenerPorId(sitioId) }
             _uiState.value =
-                if (sitio != null) DetalleUiState.Exito(sitio)
-                else DetalleUiState.Error(R.string.error_sitio_no_encontrado)
+                if (sitio != null) {
+                    val n = withContext(ioDispatcher) { repository.contarComprobaciones(sitioId) }
+                    DetalleUiState.Exito(sitio, comprobaciones = n)
+                } else {
+                    DetalleUiState.Error(R.string.error_sitio_no_encontrado)
+                }
         }
     }
 
@@ -91,8 +101,14 @@ class DetalleSitioViewModel(
             val resultado = withContext(ioDispatcher) { comprobador.comprobar(actual.sitio.url) }
             val actualizado = repository.registrarComprobacion(actual.sitio.id, resultado)
             _uiState.value =
-                if (actualizado != null) DetalleUiState.Exito(actualizado)
-                else DetalleUiState.Error(R.string.error_sitio_no_encontrado)
+                if (actualizado != null) {
+                    DetalleUiState.Exito(
+                        actualizado,
+                        comprobaciones = repository.contarComprobaciones(actualizado.id)
+                    )
+                } else {
+                    DetalleUiState.Error(R.string.error_sitio_no_encontrado)
+                }
         }
     }
 }

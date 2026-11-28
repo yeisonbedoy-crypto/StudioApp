@@ -1,18 +1,32 @@
 package com.yeison.studioapp.data.repository
 
+import com.yeison.studioapp.data.local.ComprobacionDao
+import com.yeison.studioapp.data.local.ComprobacionEntity
 import com.yeison.studioapp.data.local.SitioDao
 import com.yeison.studioapp.data.local.SitioEntity
 import com.yeison.studioapp.data.network.ResultadoComprobacion
 import kotlinx.coroutines.flow.Flow
+import java.util.concurrent.TimeUnit
+
+/**
+ * Ejecuta un bloque como una sola transacción de la base de datos: o se aplica entero o nada.
+ * En la app es `database.withTransaction { … }` (ver StudioApplication); en los tests
+ * unitarios simplemente ejecuta el bloque.
+ */
+typealias Transaccion = suspend (bloque: suspend () -> Unit) -> Unit
 
 /**
  * Única puerta de acceso a los datos de sitios para el resto de la app.
  *
- * Los ViewModels hablan con el repositorio, nunca con el DAO. Si en el futuro los datos
+ * Los ViewModels hablan con el repositorio, nunca con los DAO. Si en el futuro los datos
  * vienen también de una API remota de monitorización, solo cambia esta clase:
  * los ViewModels y la interfaz siguen igual.
  */
-class SitioRepository(private val sitioDao: SitioDao) {
+class SitioRepository(
+    private val sitioDao: SitioDao,
+    private val comprobacionDao: ComprobacionDao,
+    private val transaccion: Transaccion = { bloque -> bloque() }
+) {
 
     /** Lista reactiva de todos los sitios: emite de nuevo cada vez que cambia la tabla. */
     val sitios: Flow<List<SitioEntity>> = sitioDao.observarTodos()
@@ -23,27 +37,70 @@ class SitioRepository(private val sitioDao: SitioDao) {
 
     suspend fun actualizar(sitio: SitioEntity) = sitioDao.actualizar(sitio)
 
+    /** Al borrar el sitio, Room/SQLite borra también su historial (ForeignKey CASCADE). */
     suspend fun borrar(sitio: SitioEntity) = sitioDao.borrar(sitio)
 
+    /** Número de comprobaciones de los últimos 30 días ("según N comprobaciones" en el Detalle). */
+    suspend fun contarComprobaciones(id: Int, ahora: Long = System.currentTimeMillis()): Int =
+        comprobacionDao.contarDesde(id, ahora - VENTANA_UPTIME_MS)
+
     /**
-     * Guarda el resultado de una comprobación (Sprint 7): estado, ms y hora.
+     * Guarda el resultado de una comprobación.
      *
-     * Vuelve a leer el sitio de Room antes de escribir para no pisar cambios hechos mientras
-     * se comprobaba (por ejemplo, si el usuario marcó favorito durante la petición).
-     * Devuelve el sitio actualizado, o null si se borró entretanto.
+     * - Sprint 7: estado, ms y hora de la comprobación.
+     * - Sprint 11: caducidad del SSL leída del certificado (si no se pudo leer, se conserva la
+     *   anterior, que puede haberse escrito a mano) y uptime real: se añade la comprobación al
+     *   historial y se recalcula el porcentaje de los últimos 30 días.
+     *
+     * Todo va en UNA transacción: si algo falla, no queda el historial actualizado y el sitio no
+     * (o al revés). Se relee el sitio antes de escribir para no pisar cambios hechos mientras se
+     * comprobaba (p. ej. marcar favorito durante la petición).
+     *
+     * @return el sitio actualizado, o null si se borró entretanto.
      */
     suspend fun registrarComprobacion(
         id: Int,
         resultado: ResultadoComprobacion,
         ahora: Long = System.currentTimeMillis()
     ): SitioEntity? {
-        val actual = sitioDao.obtenerPorId(id) ?: return null
-        val actualizado = actual.copy(
-            estado = resultado.estado,
-            tiempoRespuestaMs = resultado.tiempoMs,
-            ultimaComprobacion = ahora
-        )
-        sitioDao.actualizar(actualizado)
+        var actualizado: SitioEntity? = null
+        transaccion bloque@{
+            val actual = sitioDao.obtenerPorId(id) ?: return@bloque
+
+            comprobacionDao.insertar(
+                ComprobacionEntity(
+                    sitioId = id,
+                    momento = ahora,
+                    estado = resultado.estado,
+                    tiempoMs = resultado.tiempoMs
+                )
+            )
+            val desde = ahora - VENTANA_UPTIME_MS
+            comprobacionDao.borrarAnterioresA(desde)
+            val uptime = calcularUptime(
+                respondidas = comprobacionDao.contarRespondidasDesde(id, desde),
+                total = comprobacionDao.contarDesde(id, desde)
+            )
+
+            val nuevo = actual.copy(
+                estado = resultado.estado,
+                tiempoRespuestaMs = resultado.tiempoMs,
+                ultimaComprobacion = ahora,
+                sslCaducaEpochDay = resultado.sslCaducaEpochDay ?: actual.sslCaducaEpochDay,
+                uptime30d = uptime ?: actual.uptime30d
+            )
+            sitioDao.actualizar(nuevo)
+            actualizado = nuevo
+        }
         return actualizado
+    }
+
+    companion object {
+        /** El uptime se calcula sobre los últimos 30 días. */
+        val VENTANA_UPTIME_MS: Long = TimeUnit.DAYS.toMillis(30)
+
+        /** Porcentaje de comprobaciones que respondieron (OK o LENTO). Null si no hay ninguna. */
+        fun calcularUptime(respondidas: Int, total: Int): Double? =
+            if (total == 0) null else respondidas * 100.0 / total
     }
 }

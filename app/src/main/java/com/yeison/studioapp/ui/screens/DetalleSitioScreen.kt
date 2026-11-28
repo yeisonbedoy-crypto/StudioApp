@@ -107,6 +107,7 @@ fun DetalleSitioScreen(
                 is DetalleUiState.Exito -> ContenidoDetalle(
                     sitio = s.sitio,
                     comprobando = s.comprobando,
+                    comprobaciones = s.comprobaciones,
                     hayConexion = hayConexion,
                     onReintentar = viewModel::reintentarComprobacion
                 )
@@ -119,6 +120,7 @@ fun DetalleSitioScreen(
 private fun ContenidoDetalle(
     sitio: SitioEntity,
     comprobando: Boolean,
+    comprobaciones: Int,
     hayConexion: Boolean,
     onReintentar: () -> Unit
 ) {
@@ -130,7 +132,7 @@ private fun ContenidoDetalle(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Cabecera(sitio)
-        RejillaMetricas(sitio)
+        RejillaMetricas(sitio, comprobaciones)
         AvisoDatos(sitio, hayConexion)
         // Botón principal del mockup 02. Desactivado sin red o mientras comprueba.
         Button(
@@ -188,8 +190,8 @@ private fun Cabecera(sitio: SitioEntity) {
 
 /** Las 6 métricas del mockup. En pantallas estrechas se apilan en una columna. */
 @Composable
-private fun RejillaMetricas(sitio: SitioEntity) {
-    val metricas = metricasDe(sitio)
+private fun RejillaMetricas(sitio: SitioEntity, comprobaciones: Int) {
+    val metricas = metricasDe(sitio, comprobaciones)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columnas = if (maxWidth < ANCHO_DOS_COLUMNAS) 1 else 2
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -205,6 +207,7 @@ private fun RejillaMetricas(sitio: SitioEntity) {
                             etiqueta = m.etiqueta,
                             valor = m.valor,
                             colorValor = m.color,
+                            nota = m.nota,
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                     }
@@ -214,10 +217,15 @@ private fun RejillaMetricas(sitio: SitioEntity) {
     }
 }
 
-private data class Metrica(val etiqueta: String, val valor: String, val color: Color = Color.Unspecified)
+private data class Metrica(
+    val etiqueta: String,
+    val valor: String,
+    val color: Color = Color.Unspecified,
+    val nota: String? = null
+)
 
 @Composable
-private fun metricasDe(sitio: SitioEntity): List<Metrica> {
+private fun metricasDe(sitio: SitioEntity, comprobaciones: Int): List<Metrica> {
     val sinDato = stringResource(R.string.sin_dato)
 
     val estado = when (sitio.estado) {
@@ -228,7 +236,14 @@ private fun metricasDe(sitio: SitioEntity): List<Metrica> {
     }
     val uptime = Metrica(
         stringResource(R.string.metrica_uptime),
-        sitio.uptime30d?.let { stringResource(R.string.valor_uptime, it) } ?: sinDato
+        sitio.uptime30d?.let { stringResource(R.string.valor_uptime, it) } ?: sinDato,
+        // Sprint 11: deja claro de dónde sale el porcentaje (historial real o dato sin medir).
+        nota = when {
+            comprobaciones > 0 ->
+                pluralStringResource(R.plurals.nota_uptime_comprobaciones, comprobaciones, comprobaciones)
+            sitio.uptime30d != null -> stringResource(R.string.nota_uptime_sin_historial)
+            else -> null
+        }
     )
     val ultima = Metrica(
         stringResource(R.string.metrica_ultima_respuesta),

@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -143,7 +144,8 @@ fun FormularioSitioScreen(
                     valor = f.sslCaduca,
                     onCambio = viewModel::onSslChange,
                     etiqueta = stringResource(R.string.label_ssl),
-                    esValido = f.sslValida
+                    esValido = f.sslValida,
+                    ayuda = R.string.ayuda_ssl_automatica   // Sprint 11: se rellena sola al comprobar
                 )
                 CampoFecha(
                     valor = f.dominioCaduca,
@@ -232,7 +234,13 @@ private fun Seccion(titulo: String, contenido: @Composable ColumnScope.() -> Uni
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CampoFecha(valor: String, onCambio: (String) -> Unit, etiqueta: String, esValido: Boolean) {
+private fun CampoFecha(
+    valor: String,
+    onCambio: (String) -> Unit,
+    etiqueta: String,
+    esValido: Boolean,
+    @StringRes ayuda: Int = R.string.ayuda_fecha
+) {
     var mostrarCalendario by rememberSaveable { mutableStateOf(false) }
 
     OutlinedTextField(
@@ -240,7 +248,7 @@ private fun CampoFecha(valor: String, onCambio: (String) -> Unit, etiqueta: Stri
         onValueChange = onCambio,
         label = { Text(etiqueta) },
         isError = !esValido,
-        supportingText = { Text(stringResource(if (esValido) R.string.ayuda_fecha else R.string.error_fecha)) },
+        supportingText = { Text(stringResource(if (esValido) ayuda else R.string.error_fecha)) },
         trailingIcon = {
             IconButton(onClick = { mostrarCalendario = true }) {
                 Icon(Icons.Default.DateRange, contentDescription = stringResource(R.string.cd_elegir_fecha))

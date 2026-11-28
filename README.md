@@ -46,6 +46,8 @@ Tests:
 | Marcar **Monitorizado** (Checkbox), **favorito** (sube arriba) y **borrar** con confirmación | Tarjeta del Panel |
 | **Comprobar ahora** todos los sitios monitorizados (petición HTTP real, en paralelo) | Botón ↻ del Panel |
 | **Detalle** con 6 métricas: estado, uptime, última respuesta, días para caducar SSL y dominio, último deploy | Detalle |
+| **Caducidad del SSL automática:** se lee del certificado del sitio al comprobarlo (Sprint 11) | ↻ y Reintentar |
+| **Uptime real de 30 días** calculado con el historial de comprobaciones, con la nota "según N comprobaciones" (Sprint 11) | Detalle |
 | **Reintentar comprobación** de un sitio | Detalle |
 | **Alta y edición** con validación (URL `https://`, fechas `AAAA-MM-DD` o calendario) | Formulario |
 | **Modo sin conexión:** banner con la antigüedad de los datos y comprobaciones desactivadas; Room actúa de caché | Panel y Detalle |
@@ -65,6 +67,8 @@ Tests:
 | **Comprobación periódica (WorkManager)** | ⏳ Pospuesto | La comprobación ya está aislada en `ComprobadorSitio`, así que un `Worker` podría reutilizarla. |
 | **Variante tableta** | 🟡 Parcial | La interfaz se adapta al ancho (rejilla, `weight`, scroll); no hay diseño lista-detalle de dos paneles. |
 | **Barra inferior "Sitios · Avisos · Ajustes"** (maqueta HTML) | 🔄 Sustituida | Se usa `ModalNavigationDrawer` (fase 6), que deja toda la altura para la lista y no se ve en el PNG de Figma. |
+| **Datos reales: SSL y uptime** (mockup 02) | ✅ Sprint 11 | La caducidad SSL sale del certificado y el uptime de una segunda tabla de Room (`comprobaciones`). Probado con los 9 proyectos reales del autor. |
+| **Caducidad del dominio y último deploy automáticos** | ⏳ Mejora futura | El dominio necesitaría RDAP (el `.es` no lo ofrece) y el deploy, la API de Vercel/Netlify/GitHub con un token guardado cifrado. Hoy se escriben en el formulario. |
 
 ## 4. Comparativa Mockup UT1 vs app (dos AVD)
 Emuladores planificados en la UT1: **Pixel 4a · API 26** (versión mínima, pantalla estrecha, navegación de 3 botones) y **Pixel 7 · API 33** (perfil estándar).
@@ -80,6 +84,11 @@ Emuladores planificados en la UT1: **Pixel 4a · API 26** (versión mínima, pan
 
 ### Pantallas añadidas en la UT2
 ![Formulario, Drawer y Acerca de](docs/capturas/comparativas/final_formulario_drawer.png)
+
+### Proyectos reales del autor (Sprint 11)
+Primera comprobación en frío (DNS + TLS, "Lento"), segunda en caliente (~0,7 s, OK) y Detalle con la caducidad SSL leída del certificado y el uptime real.
+
+![Proyectos reales](docs/capturas/comparativas/sprint11_datos_reales.png)
 
 ### Rotación (horizontal)
 | Pixel 4a · API 26 | Pixel 7 · API 33 |
@@ -100,12 +109,13 @@ Todas las capturas: [`docs/capturas/final/`](docs/capturas/final), y las de cada
    ▼                                      │ con dependencias de StudioApplication (sin Hilt/Koin)
  Repositorio                  SitioRepository  ──────────────┐
    ▼                                                         ▼
- Datos   Room: SitioEntity · SitioDao · AppDatabase    Red: HttpComprobadorSitio · ConectividadAndroid
+ Datos   Room: SitioEntity · ComprobacionEntity (1-N)  Red: HttpComprobadorSitio · ConectividadAndroid
+         SitioDao · ComprobacionDao · AppDatabase v2
 ```
 
 **Paquetes** (`com.yeison.studioapp`):
 ```
-data/local       → SitioEntity (@Entity), SitioDao (@Dao), AppDatabase (Singleton), EstadoSitio, DatosEjemplo
+data/local       → SitioEntity y ComprobacionEntity (@Entity), SitioDao y ComprobacionDao (@Dao), AppDatabase (Singleton, migración 1→2), EstadoSitio, DatosEjemplo
 data/network     → ComprobadorSitio (HTTP), Conectividad (estado de la red)
 data/repository  → SitioRepository
 viewmodel        → SitiosViewModel, DetalleSitioViewModel (+ DetalleUiState), SitioFormViewModel (+ SitioFormState), AppViewModelFactory
@@ -121,17 +131,18 @@ Explicación detallada de cada clase y de los flujos (CRUD, navegación con par�
 ## 6. Cumplimiento de la rúbrica
 | Criterio | Cómo se cumple | Dónde |
 |---|---|---|
-| **1. Persistencia con Room (25 %)** | `@Entity` `sitios`, `@Dao` con INSERT / `Flow` / UPDATE (Checkbox, favorito, edición) / DELETE, `AppDatabase` Singleton, repositorio. Persistencia comprobada forzando el cierre en los dos AVD y con test instrumentado. | `data/local`, `data/repository`, `SitioDaoTest` |
+| **1. Persistencia con Room (25 %)** | `@Entity` `sitios`, `@Dao` con INSERT / `Flow` / UPDATE (Checkbox, favorito, edición) / DELETE, `AppDatabase` Singleton, repositorio. Persistencia comprobada forzando el cierre en los dos AVD y con test instrumentado. **Sprint 11:** segunda tabla `comprobaciones` relacionada (`@ForeignKey` CASCADE + `@Index`), **migración 1→2** sin pérdida de datos (`MigrationTestHelper` y prueba real), transacción `withTransaction`. | `data/local`, `data/repository`, `SitioDaoTest`, `ComprobacionDaoTest`, `MigracionTest` |
 | **2. MVVM y Factory (25 %)** | 3 ViewModels con `StateFlow` (`stateIn`) y `mutableStateOf`, `viewModelScope`, `withContext(Dispatchers.IO)`. `AppViewModelFactory` inyecta repositorio, comprobador y conectividad. La UI nunca toca Room. | `viewmodel/`, `ViewModelsTest` |
 | **3. Navegación (20 %)** | `sealed class Ruta` con rutas simples y `detalle/{sitioId}` y `editar/{sitioId}` (`navArgument` `IntType`, `crearRuta(id)`). `ModalNavigationDrawer` con hamburguesa y corrutinas. Card → detalle por id; `popBackStack()`. | `navigation/` |
 | **4. Compose y fidelidad (20 %)** | `LazyColumn` + `Card` (con `key`), `OutlinedTextField`, `Checkbox`, `Text`, `Scaffold`/`TopAppBar`, `DatePickerDialog`. Paleta y diseño de la maqueta UT1. **0 textos fijos**: todo en `strings.xml` (con plurales). Sin tamaños rígidos: `weight`, scroll y rejilla adaptable. | `ui/`, `res/values/strings.xml` |
-| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas, 7 tests instrumentados y 27 unitarios en verde, Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
+| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas, 12 tests instrumentados y 34 unitarios en verde, Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
 
 ## 7. Pruebas
 | Tipo | Qué cubre | Resultado |
 |---|---|---|
 | **Instrumentados** `SitioDaoTest` (7) | CRUD, orden, reactividad del `Flow`, **persistencia** al cerrar y reabrir la BD | ✅ 7/7 en API 26 y ✅ 7/7 en API 33 |
-| **Unitarios** (27) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP y modo sin conexión | ✅ 27/27 |
+| **Instrumentados** `ComprobacionDaoTest` (4) + `MigracionTest` (1) · Sprint 11 | Conteos del historial, purga de 30 días, borrado en **cascada**, **migración 1→2** conservando los sitios | ✅ 5/5 en API 33 |
+| **Unitarios** (34) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP, modo sin conexión, **SSL y uptime** | ✅ 34/34 |
 | **Manuales en emulador** (protocolo P1–P14) | Arranque, alta, validación, Checkbox, favorito, detalle por id, edición, borrado, persistencia tras forzar el cierre, rotación, Drawer, atrás, comprobación real, sin conexión | ✅ (tabla completa en la [bitácora, Sprint 9](docs/BITACORA.md)) |
 | **Android Lint** | Recursos, textos, accesibilidad | ✅ 0 errores |
 
@@ -146,7 +157,7 @@ Explicación detallada de cada clase y de los flujos (CRUD, navegación con par�
 - **Análisis y planificación:** resumir los PDFs de la actividad y de las fases 1-7 en un documento maestro (rúbrica, arquitectura, plan de sprints, preguntas de defensa).
 - **Generación de código** por capas, siguiendo el plan: Room, ViewModels, Factory, navegación, pantallas Compose y comprobación HTTP. Todo el código va comentado para poder explicarlo.
 - **Tests:** instrumentados del DAO, unitarios con dobles (DAO, comprobador y conectividad falsos).
-- **Resolución de errores:** KSP incompatible con el Kotlin integrado de AGP 9, JRE sin `jlink`, ruta con caracteres no ASCII, DNS del emulador, un falso positivo de conectividad en `onLost`.
+- **Resolución de errores:** KSP incompatible con el Kotlin integrado de AGP 9, JRE sin `jlink`, ruta con caracteres no ASCII, DNS del emulador (resuelto en el Sprint 11 arrancando el AVD en frío con `-dns-server`), un falso positivo de conectividad en `onLost`, conflicto de versiones de kotlinx-serialization con `room-testing`.
 - **Pruebas y evidencias:** crear los AVD, automatizar recorridos en el emulador (uiautomator + adb), capturas y comparativas.
 - **Documentación:** bitácora por sprint, este README y la guía de arquitectura.
 
@@ -170,6 +181,7 @@ Trabajo **incremental por sprints, de abajo arriba** (datos → lógica → nave
 | 8 | Calidad (Lint, recursos, modo oscuro) | ✅ |
 | 9 | Pruebas en 2 AVD | ✅ API 26 + API 33 |
 | 10 | Entrega: README y guía de arquitectura | ✅ |
+| 11 | Datos reales: SSL del certificado, historial + uptime, migración 1→2 | ✅ 34 unitarios + 12 instrumentados |
 
 | Documento | Contenido |
 |---|---|

@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // KSP genera en compilación el código de Room (implementaciones de @Dao y @Database)
     alias(libs.plugins.ksp)
+    // Room: guarda el esquema de cada versión de la BD en app/schemas (necesario para probar migraciones)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -40,6 +42,12 @@ android {
     }
 }
 
+// Sprint 11: cada versión de la base de datos se exporta como JSON (1.json, 2.json...) y se sube a Git.
+// MigrationTestHelper usa esos archivos para crear la BD antigua y comprobar la migración.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     // Jetpack Compose (versiones alineadas por el BOM)
     implementation(platform(libs.androidx.compose.bom))
@@ -54,6 +62,8 @@ dependencies {
 
     // Navegación entre pantallas (NavHost, rutas con argumentos)
     implementation(libs.androidx.navigation.compose)
+    // Alinea kotlinx-serialization (Navigation 1.7.3) con la que pide room-testing (1.8.1). Ver libs.versions.toml
+    implementation(libs.kotlinx.serialization.core)
 
     // MVVM: viewModel(factory = ...) y collectAsStateWithLifecycle()
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -71,6 +81,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.room.testing)   // MigrationTestHelper
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
