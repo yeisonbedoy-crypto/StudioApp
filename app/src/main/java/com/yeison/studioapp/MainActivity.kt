@@ -20,7 +20,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val factory = AppViewModelFactory((application as StudioApplication).sitioRepository)
+        val app = application as StudioApplication
+        val factory = AppViewModelFactory(app.sitioRepository, app.comprobador, app.conectividad)
 
         setContent {
             StudioAppTheme {
