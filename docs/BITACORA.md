@@ -412,3 +412,52 @@ Pantalla para crear sitios y editarlos, con validación dinámica (fase 2) y el 
 - *¿Dónde está el estado del formulario y por qué?* En `SitioFormViewModel.formState` (`mutableStateOf`). En la fase 2 estaba en el Composable con `remember`, pero se perdía al rotar; el ViewModel sobrevive al cambio de configuración.
 - *¿Cómo funciona la validación dinámica?* `SitioFormState.esValido` es una propiedad calculada. Cada vez que cambia un campo, Compose recompone y el `Button` recibe `enabled = esValido`.
 - *¿Cómo se distingue alta de edición?* Por la ruta: `nuevo_sitio` no lleva argumento y `editar/{sitioId}` sí. Con id, `LaunchedEffect(sitioId)` llama a `cargarParaEditar(id)` y `guardar()` hace `UPDATE` en vez de `INSERT`.
+
+
+---
+
+## Sprint 6 · Detalle del sitio (mockup 02)
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/6-detalle` · **Criterios de la rúbrica:** 3 (recepción del argumento en la pantalla destino) y 4 (fidelidad a la UT1)
+
+### Objetivo
+Completar la pantalla destino de `detalle/{sitioId}` con el diseño del mockup 02 y el patrón de la fase 7 (`DetalleUiState` + `LaunchedEffect` + `CircularProgressIndicator`).
+
+### Qué se hizo
+| Paso | Archivo(s) | Commit |
+|---|---|---|
+| Fecha y hora completas | `util/Formatos.kt` + test | `feat(util): añadir formato de fecha y hora para la última comprobación` |
+| Pantalla de detalle | `ui/screens/DetalleSitioScreen.kt`, `ui/components/MetricaCard.kt`, `strings.xml` | `feat(ui): implementar DetalleSitioScreen con estados de carga` |
+
+### Elementos del mockup 02 y cómo se implementaron
+| Mockup | Implementación |
+|---|---|
+| Nombre grande + "Detalle · caída activa" | Subtítulo según `EstadoSitio` (operativo / respuesta lenta / caída activa / sin comprobar) |
+| Etiqueta "Caída" en rojo suave | `EtiquetaEstado` (componente del Sprint 4) |
+| Rejilla 2×3 de métricas | `MetricaCard` con valor en `FontFamily.Monospace` negrita, igual que la maqueta |
+| "Sin respuesta" en rojo | Estado CAIDO → rojo; LENTO → "Lenta" en ámbar |
+| "9 días" en ámbar | `Formatos.caducaPronto` (≤ 30 días) → ámbar; caducado → "Caducado" en rojo |
+| Aviso ámbar "Los datos pueden estar desactualizados…" | Caja con fondo `AmbarSuave` + fecha y hora exactas de la última comprobación |
+| Botón "Reintentar comprobación" | **Sprint 7** (necesita la comprobación HTTP real) |
+
+### Decisiones
+- **Rejilla adaptable** (`BoxWithConstraints`): 2 columnas desde 360 dp de ancho y 1 columna por debajo. Es lo que se planteó en la UT1: "las métricas se apilan en una columna en pantallas estrechas".
+- **Tarjetas de la misma altura por fila** (`IntrinsicSize.Min` + `fillMaxHeight`), aunque un valor ocupe dos líneas ("Sin respuesta").
+- **Tarjeta de información** añadida (URL, cliente, monitorización activa o pausada): son datos del formulario que la rejilla no muestra.
+- **El lápiz de editar solo aparece en estado `Exito`:** no tiene sentido editar mientras se carga o si el sitio no existe.
+- **Recarga al volver de Editar:** al hacer `popBackStack()` desde Editar, el destino Detalle vuelve a la composición y `LaunchedEffect(sitioId)` se ejecuta de nuevo, mostrando los datos actualizados.
+
+### Verificación (emulador Pixel_API33)
+- [x] `app-reservas.io` (caído): "Sin respuesta" en rojo, "9 días" en ámbar, "98.7 %", "v1.4.2", etiqueta "Caída".
+- [x] `portfolio-luis.dev` (operativo): "Responde", etiqueta verde "Operativo".
+- [x] 20 tests unitarios en verde (incluye `fechaHora`).
+
+![Comparativa detalle](capturas/comparativas/detalle_mockup_vs_api33.png)
+
+| Caído | Operativo |
+|---|---|
+| ![](capturas/app/sprint6_api33_detalle_caido.png) | ![](capturas/app/sprint6_api33_detalle_ok.png) |
+
+### Cómo explicarlo en la defensa
+- *¿Cómo llega el id a esta pantalla y qué hace con él?* El NavHost lo extrae de `detalle/{sitioId}` (`NavType.IntType`) y lo pasa como parámetro. `LaunchedEffect(sitioId)` llama a `viewModel.cargarDetalle(id)`, que pone `Cargando`, lee Room con `withContext(Dispatchers.IO)` y publica `Exito(sitio)` o `Error(R.string…)`. La pantalla hace un `when` sobre el estado.
+- *¿Por qué `when` sobre una `sealed interface`?* El compilador sabe que solo hay tres estados y obliga a tratarlos todos: si se añade un cuarto, la pantalla no compila hasta pintarlo.
