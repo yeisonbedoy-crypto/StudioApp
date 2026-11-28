@@ -640,3 +640,84 @@ Revisar el proyecto antes de las pruebas finales: textos y colores fijos, recurs
 2. **Ruta del proyecto con tildes y `º`.** Moverlo a una ruta sin ellos (p. ej. `E:\PGL\StudioApp`) arreglaría los tests unitarios en Android Studio y permitiría quitar `android.overridePathCheck`. Ver Sprint 2.
 3. **Revisión del código y ensayo de la defensa:** leer `docs/ARQUITECTURA.md` y las secciones "Cómo explicarlo en la defensa" de cada sprint. Preguntas típicas en `CONTEXTO_PROYECTO.md` §19.
 4. **Entrega en Moodle:** enlace al repositorio (opción A) o `File > Export > Export to Zip File…` (opción B). No hacer commits después de la hora de cierre.
+
+
+---
+
+## Sprint 11 · Datos reales (planificado)
+
+**Fecha de planificación:** 2026-11-28 · **Rama:** `sprint/11-datos-reales` · **Criterios de la rúbrica:** 2 (Room: segunda tabla, relación y migración) y 1 (lógica en ViewModel/Repository)
+
+### Por qué
+Con la entrega del Sprint 10, la comprobación de estado y los milisegundos ya son reales. Otros tres datos de la tarjeta y del detalle se escribían a mano o venían de los datos de ejemplo: la **caducidad del SSL**, el **uptime de 30 días** y el **último deploy**. Para que el autor use la app con sus proyectos reales, este sprint automatiza los dos primeros. Son los que más valor aportan con menos riesgo.
+
+| Dato | Antes (Sprint 10) | Después (Sprint 11) |
+|---|---|---|
+| Estado y ms | Real (petición HTTP) | Sin cambios |
+| Caducidad SSL | Manual en el formulario | **Automática**: se lee del certificado en la misma petición |
+| Uptime 30 días | Número guardado (datos de ejemplo) | **Calculado** a partir del historial de comprobaciones |
+| Caducidad del dominio | Manual | Sin cambios (mejora futura: RDAP) |
+| Último deploy | Manual | Sin cambios (mejora futura: API de Vercel/Netlify/GitHub con token) |
+
+### Cambio 1 · Caducidad del SSL automática
+- **Dónde:** `HttpComprobadorSitio`. Si la conexión es `HttpsURLConnection`, después de leer `responseCode` se obtiene `serverCertificates[0]` como `X509Certificate` y su `notAfter`. La fecha se convierte a `epochDay`, el mismo formato que ya usa `SitioEntity`.
+- **Modelo:** `ResultadoComprobacion` gana el campo `sslCaducaEpochDay: Long?`, que vale `null` en sitios `http://` o si falla la petición.
+- **Repositorio:** `registrarComprobacion` guarda la fecha leída. Si es `null`, **conserva la que había**, así el valor manual sigue sirviendo de respaldo.
+- **Interfaz:** sin pantallas nuevas. El aviso "SSL caduca en N días" del Panel y del Detalle ya funciona con ese campo. En el formulario, el campo SSL pasa a ser opcional, con la ayuda "se rellena solo al comprobar".
+- **Tests:** la extracción de la fecha va en una función pura (`X509Certificate → epochDay`) para probarla sin red. Hay tests de `registrarComprobacion` para los casos "con fecha nueva" y "sin fecha, conserva la anterior".
+
+### Cambio 2 · Uptime calculado con historial (segunda tabla de Room)
+- **Nueva entidad** `ComprobacionEntity`, tabla `comprobaciones`:
+
+  | Campo | Tipo | Nota |
+  |---|---|---|
+  | `id` | Int, PK autogenerada | |
+  | `sitioId` | Int | `@ForeignKey` → `sitios.id`, `onDelete = CASCADE`, con `@Index` |
+  | `momento` | Long | ms desde 1970 |
+  | `estado` | `EstadoSitio` | |
+  | `tiempoMs` | Int? | |
+
+- **Nuevo DAO** `ComprobacionDao`: `insertar`, `contarDesde(sitioId, desde)`, `contarRespondidasDesde(sitioId, desde)` (estado OK o LENTO), `borrarAnterioresA(desde)` para no guardar más de 30 días, y `observarDeSitio(sitioId)`, que podría servir para una gráfica futura.
+- **Cálculo:** uptime = respondidas / total × 100 en los últimos 30 días. Se guarda en `SitioEntity.uptime30d`, así el Panel, el Detalle y sus ViewModels no cambian. Si un sitio aún no tiene historial, se mantiene el valor que tenía.
+- **Repositorio:** `registrarComprobacion` actualiza el sitio, inserta la fila del historial y recalcula el uptime dentro de **una transacción** (`withTransaction`), para que no quede a medias.
+- **Base de datos:** `version` 1 → 2 con una **`Migration(1, 2)` escrita a mano** (`CREATE TABLE` + `CREATE INDEX`), para que **no se pierdan los sitios** ya guardados. Se activa `exportSchema = true` con la carpeta `app/schemas/`, y un test con `MigrationTestHelper` comprueba que la migración conserva los datos.
+- **Interfaz:** el Detalle muestra bajo el uptime "según N comprobaciones" (texto en `strings.xml` con `plurals`), para no presentar como medido un dato de ejemplo.
+- **Tests:** `ComprobacionDaoTest` (instrumentado: insertar, contar, CASCADE al borrar un sitio, purga de más de 30 días), test de migración 1→2 y unitarios del cálculo de uptime con `FakeComprobacionDao`.
+
+### Fuera de alcance (mejoras futuras, se documentarán en el README)
+- **Comprobación automática en segundo plano** cada X minutos, con notificación si un sitio cae (WorkManager).
+- **Caducidad del dominio** por RDAP. El `.es` no tiene servicio RDAP público, así que no serviría para todos los clientes.
+- **Último deploy** desde la API de Vercel, Netlify o GitHub. Necesita un token personal y guardarlo cifrado.
+
+### Entorno de pruebas: DNS del emulador
+En el Sprint 7 el emulador **Pixel 7 API 33** no resolvía nombres de dominio y se probó contra `https://1.1.1.1`. En este sprint se necesitan dominios reales con certificado, así que antes de empezar se volvió a diagnosticar:
+
+| Comprobación (28/11) | Resultado |
+|---|---|
+| `getprop net.eth0.dns1` en **Pixel 4a API 26** | `10.0.2.3` (DNS virtual del emulador) |
+| `ping google.com` en API 26 | **Resuelve** (216.58.205.174). El ping no recibe respuesta, porque el emulador no deja pasar ICMP, y es normal |
+| HTTP real con `nc` a `www.google.com` y `github.com` en API 26 | **`200 OK` y `301`**: DNS y red funcionan |
+| DNS del PC | Ethernet con `192.168.0.1` (router). Hay además un adaptador *VirtualBox Host-Only* y varios Wi-Fi Direct virtuales |
+
+**Conclusión:** el problema no es de la app ni general del PC: el emulador API 26 resuelve bien. Afecta a la imagen API 33, que usa otra pila de red (Wi-Fi virtual). Opciones para las pruebas de este sprint, por orden:
+1. **Probar en el Pixel 4a API 26**, que ya funciona. Es además la versión mínima, el caso más exigente.
+2. **API 33 con arranque en frío y DNS explícito:** `emulator -avd Pixel_API33 -dns-server 8.8.8.8,1.1.1.1 -no-snapshot-load`. Sin `-no-snapshot-load` el emulador recupera el estado guardado y la opción no se aplica; es la causa probable de que fallara en el Sprint 7, cuando además seguía abierta una instancia anterior.
+3. **API 33 con DNS privado:** en *Ajustes → Red e Internet → DNS privado* poner `dns.google`. Usa TCP 853 en vez de UDP 53, que es lo que suele bloquear el cortafuegos.
+4. Si nada de lo anterior funciona: **desactivar temporalmente el adaptador VirtualBox Host-Only** (el emulador puede tomar el DNS del primer adaptador que encuentra) o hacer *Wipe Data* del AVD.
+5. **Móvil físico por USB** (depuración USB activada): usa la red real y descarta cualquier problema del emulador.
+
+### Plan de commits
+1. `docs: plan del Sprint 11 (datos reales) y diagnóstico de DNS` *(este)*
+2. `feat(red): leer la caducidad del certificado SSL al comprobar` + tests
+3. `feat(datos): tabla comprobaciones, DAO y migración 1→2` + `ComprobacionDaoTest` + test de migración
+4. `feat(datos): uptime calculado en registrarComprobacion (transacción)` + tests unitarios
+5. `feat(ui): "según N comprobaciones" en el Detalle y ayuda del campo SSL`
+6. `docs: verificación con capturas, README (alcance y mejoras futuras), AI log`
+
+### Definition of Done del sprint
+- [ ] Comprobar un dominio real (p. ej. `https://github.com`) rellena la caducidad del SSL sin escribirla.
+- [ ] Tras varias comprobaciones, el uptime cambia y el Detalle indica cuántas hay.
+- [ ] Al actualizar la app desde la versión 1 de la BD, los sitios siguen ahí (migración probada).
+- [ ] Al borrar un sitio se borra su historial (CASCADE).
+- [ ] Tests unitarios e instrumentados en verde, Lint sin errores y sin textos fijos.
+- [ ] Capturas en al menos un AVD con dominio real.
