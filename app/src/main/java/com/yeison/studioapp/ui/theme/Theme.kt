@@ -16,6 +16,16 @@ private val EsquemaClaro = lightColorScheme(
     surface = SuperficieBlanca,
     onSurface = TextoPrincipal,
     onSurfaceVariant = TextoSecundario,
+    outlineVariant = BordeTarjeta,
+    // Material 3 usa estos tonos en el menú lateral, diálogos y elementos seleccionados.
+    // Por defecto son lilas; los fijamos a la paleta de los mockups.
+    secondaryContainer = AzulContenedor,
+    onSecondaryContainer = AzulPrimario,
+    surfaceContainerLowest = SuperficieBlanca,
+    surfaceContainerLow = SuperficieBlanca,
+    surfaceContainer = FondoClaro,
+    surfaceContainerHigh = SuperficieBlanca,
+    surfaceContainerHighest = FondoClaro,
     error = EstadoRojo
 )
 
