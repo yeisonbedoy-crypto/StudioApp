@@ -87,6 +87,7 @@
     <string name="label_ssl">Caducidad del certificado SSL</string>
     <string name="label_dominio">Caducidad del dominio</string>
     <string name="ayuda_fecha">Formato AAAA-MM-DD o pulsa el calendario</string>
+    <string name="ayuda_ssl_automatica">Opcional: en sitios https se rellena sola al comprobar</string>
     <string name="label_deploy">Último despliegue</string>
     <string name="ayuda_deploy">Versión o referencia, p. ej. v1.4.2</string>
     <string name="label_monitorizar">Monitorizar este sitio</string>
@@ -116,6 +117,12 @@
     <string name="valor_caido">Sin respuesta</string>
     <string name="valor_desconocido">Sin datos</string>
     <string name="valor_uptime">%1$.1f %%</string>
+    <plurals name="nota_uptime_comprobaciones">
+        <item quantity="one">según %d comprobación</item>
+        <item quantity="many">según %d comprobaciones</item>
+        <item quantity="other">según %d comprobaciones</item>
+    </plurals>
+    <string name="nota_uptime_sin_historial">dato sin medir</string>
     <string name="valor_caducado">Caducado</string>
     <plurals name="valor_dias">
         <item quantity="one">%d día</item>

@@ -22,13 +22,15 @@ import androidx.compose.ui.unit.dp
  * Celda de la rejilla de métricas del detalle (mockup 02):
  * etiqueta pequeña en gris y valor grande en monoespaciada, con color opcional
  * (rojo "Sin respuesta", ámbar "9 días"...).
+ * `nota` (Sprint 11): línea pequeña opcional bajo el valor, p. ej. "según 12 comprobaciones".
  */
 @Composable
 fun MetricaCard(
     etiqueta: String,
     valor: String,
     modifier: Modifier = Modifier,
-    colorValor: Color = Color.Unspecified
+    colorValor: Color = Color.Unspecified,
+    nota: String? = null
 ) {
     Card(
         modifier = modifier,
@@ -50,6 +52,14 @@ fun MetricaCard(
                 fontWeight = FontWeight.Bold,
                 color = if (colorValor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else colorValor
             )
+            if (nota != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = nota,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

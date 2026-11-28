@@ -160,12 +160,15 @@ class ComprobacionTest {
         comprobador.resultados["https://uno.com"] = ResultadoComprobacion(EstadoSitio.OK, 184)
         val vm = DetalleSitioViewModel(repo, comprobador, red, ioDispatcher = mainRule.dispatcher)
         vm.cargarDetalle(1)
+        assertEquals(0, (vm.uiState.value as DetalleUiState.Exito).comprobaciones)
 
         vm.reintentarComprobacion()
 
         val estado = vm.uiState.value as DetalleUiState.Exito
         assertEquals(184, estado.sitio.tiempoRespuestaMs)
         assertFalse(estado.comprobando)
+        assertEquals(1, estado.comprobaciones)                       // Sprint 11: "según 1 comprobación"
+        assertEquals(100.0, estado.sitio.uptime30d!!, 0.001)
         assertEquals(184, repo.obtenerPorId(1)!!.tiempoRespuestaMs)
     }
 
