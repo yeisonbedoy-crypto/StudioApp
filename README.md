@@ -185,6 +185,7 @@ Trabajo **incremental por sprints, de abajo arriba** (datos → lógica → nave
 
 | Documento | Contenido |
 |---|---|
+| [docs/ESTADO.md](docs/ESTADO.md) | Dónde se quedó el trabajo y por dónde seguir (se actualiza cada sesión) |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Cómo funciona cada capa y cada flujo, con las clases reales (guía para la defensa) |
 | [docs/BITACORA.md](docs/BITACORA.md) | Diario por sprint: qué se hizo, decisiones, problemas, verificación y capturas |
 | [docs/AI_LOG.md](docs/AI_LOG.md) | Registro de uso de IA |
