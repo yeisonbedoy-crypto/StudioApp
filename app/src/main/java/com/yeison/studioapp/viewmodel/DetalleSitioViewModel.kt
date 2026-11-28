@@ -31,7 +31,7 @@ sealed interface DetalleUiState {
      * Algo ha ido mal. Guardamos el ID de un texto de strings.xml (no el texto en sí),
      * para respetar la prohibición de cadenas escritas en el código.
      */
-    data class Error(@StringRes val mensaje: Int) : DetalleUiState
+    data class Error(@param:StringRes val mensaje: Int) : DetalleUiState
 }
 
 /**
