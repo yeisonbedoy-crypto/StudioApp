@@ -564,3 +564,52 @@ Revisar el proyecto antes de las pruebas finales: textos y colores fijos, recurs
 ![Informe de Lint](capturas/tests/sprint8_lint.png)
 
 ![Modo oscuro](capturas/app/sprint8_api33_modo_oscuro.png)
+
+
+---
+
+## Sprint 9 · Pruebas de compatibilidad en dos AVD
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/9-pruebas` · **Criterio de la rúbrica:** 5 (pruebas en distintos AVD)
+
+### Perfiles probados (planificados en la UT1)
+| AVD | Hardware | Android | Pantalla | Objetivo UT1 |
+|---|---|---|---|---|
+| `Pixel_Small_API26` | Pixel 4a | **8.0 (API 26)**, minSdk | 1080×2340, 440 dpi, navegación de 3 botones | Versión mínima, pantalla más estrecha |
+| `Pixel_API33` | Pixel 7 | **13 (API 33)** | 1080×2400, 420 dpi, navegación por gestos | Perfil estándar |
+
+### Protocolo de pruebas (§16 del documento maestro)
+| # | Prueba | API 26 | API 33 | Evidencia |
+|---|---|---|---|---|
+| P1 | Arranque limpio (`pm clear` / instalación nueva) con los 5 sitios de ejemplo | ✅ | ✅ | `final/api26_01_panel.png`, `final/api33_01_panel.png` |
+| P2 | Crear sitio | — | ✅ | Sprint 5 |
+| P3 | Validación del formulario | — | ✅ | Sprint 5 |
+| P4 | Actualizar con Checkbox | ✅ | ✅ | Sprints 4 y 9 |
+| P5 | Favorito (sube arriba) | ✅ | ✅ | Sprints 4 y 9 |
+| P6 | Detalle con parámetro (id correcto) | ✅ | ✅ | `final/api*_02_detalle.png` |
+| P7 | Editar | — | ✅ | Sprint 5 |
+| P8 | Borrar con confirmación | — | ✅ | Sprint 4 |
+| P9 | **Persistencia tras forzar el cierre** | ✅ | ✅ | `final/api26_07_persistencia.png`, Sprint 4 |
+| P10 | Rotación sin perder datos ni cortar contenido | ✅ | ✅ | `final/api26_06_panel_horizontal.png`, `final/api33_06_detalle_horizontal.png` |
+| P11 | Drawer: abrir y navegar | ✅ | ✅ | `final/api*_04_drawer.png`, `final/api*_05_acerca_de.png` |
+| P12 | Atrás del sistema | ✅ | ✅ | Recorrido automático |
+| P13 | Reintentar comprobación (red real) | — | ✅ | Sprint 7 |
+| P14 | Sin conexión | — | ✅ | Sprint 7 |
+| — | **Tests instrumentados `SitioDaoTest`** | ✅ 7/7 | ✅ 7/7 | `tests/sprint9_SitioDaoTest_api26.png`, `tests/sprint1_SitioDaoTest_api33.png` |
+
+### Comparativas finales (Mockup UT1 vs app en los dos AVD)
+![Panel](capturas/comparativas/final_01_panel.png)
+
+![Detalle](capturas/comparativas/final_02_detalle.png)
+
+![Sin conexión](capturas/comparativas/final_05_sin_conexion.png)
+
+![Pantallas añadidas](capturas/comparativas/final_formulario_drawer.png)
+
+![Tests en API 26](capturas/tests/sprint9_SitioDaoTest_api26.png)
+
+### Problemas y observaciones
+1. **En API 26, `connectedDebugAndroidTest` falla con `INSTALL_FAILED_ALREADY_EXISTS`** si la app ya está instalada: el instalador de tests de AGP 9 no reemplaza la app en esa versión. Solución: `adb uninstall com.yeison.studioapp` antes de ejecutar los tests. En API 33 no ocurre.
+2. **Gradle `installDebug` y `connectedDebugAndroidTest` a la vez chocan** (los dos instalan la APK). Se ejecutan por separado.
+3. **Observación API 26:** al abrir la app sin haber tocado la pantalla, el buscador aparece con el foco (borde azul, sin teclado). Es el comportamiento de Android 8 cuando el emulador aún no está en "modo táctil"; en cuanto se toca la pantalla desaparece. Es solo estético y no afecta al uso.
+4. **Prueba de API 34 / tableta** (opcional en la UT1): no se hizo por tiempo y recursos del equipo. La interfaz ya se adapta al ancho (rejilla de métricas, `weight`, scroll), así que queda como mejora.
