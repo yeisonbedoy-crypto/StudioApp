@@ -79,7 +79,8 @@ fun AppNavHost(
                 PanelScreen(
                     viewModel = vm,
                     onAbrirMenu = abrirMenu,
-                    onSitioClick = { id -> navController.navigate(Ruta.Detalle.crearRuta(id)) }
+                    onSitioClick = { id -> navController.navigate(Ruta.Detalle.crearRuta(id)) },
+                    onNuevoSitio = { navController.navigate(Ruta.NuevoSitio.path) }
                 )
             }
 

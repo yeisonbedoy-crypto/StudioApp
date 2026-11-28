@@ -33,7 +33,12 @@ class ViewModelsTest {
         dao = FakeSitioDao()
         repo = SitioRepository(dao)
         dao.insertar(SitioEntity(nombre = "tienda-ana.es", url = "https://tienda-ana.es", estado = EstadoSitio.OK))
-        dao.insertar(SitioEntity(nombre = "app-reservas.io", url = "https://app-reservas.io", estado = EstadoSitio.CAIDO))
+        dao.insertar(
+            SitioEntity(
+                nombre = "app-reservas.io", url = "https://app-reservas.io", estado = EstadoSitio.CAIDO,
+                sslCaducaEpochDay = java.time.LocalDate.now().plusDays(9).toEpochDay()   // aviso SSL
+            )
+        )
         dao.insertar(SitioEntity(nombre = "blog-agencia.com", url = "https://blog-agencia.com", estado = EstadoSitio.LENTO))
     }
 
@@ -48,6 +53,8 @@ class ViewModelsTest {
         assertEquals(3, estado.sitios.size)
         assertEquals(3, estado.totalSitios)
         assertEquals(2, estado.sitiosOk)          // OK + LENTO responden; CAIDO no
+        assertEquals(1, estado.sitiosCaidos)      // chip "1 caída"
+        assertEquals(1, estado.avisosCaducidad)   // chip "1 aviso SSL" (caduca en 9 días)
     }
 
     @Test

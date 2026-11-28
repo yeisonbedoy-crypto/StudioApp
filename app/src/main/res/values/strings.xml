@@ -16,6 +16,61 @@
     <string name="titulo_editar_sitio">Editar sitio</string>
     <string name="titulo_acerca_de">Acerca de</string>
 
+    <!-- Panel (mockup 01) -->
+    <string name="panel_sin_comprobar">Sin comprobaciones todavía</string>
+    <string name="panel_actualizado_ahora">Actualizado hace menos de 1 min</string>
+    <plurals name="panel_actualizado_hace">
+        <item quantity="one">Actualizado hace %d min</item>
+        <item quantity="other">Actualizado hace %d min</item>
+    </plurals>
+    <string name="chip_ok">%1$d OK</string>
+    <plurals name="chip_caidas">
+        <item quantity="one">%d caída</item>
+        <item quantity="other">%d caídas</item>
+    </plurals>
+    <plurals name="chip_avisos">
+        <item quantity="one">%d aviso SSL</item>
+        <item quantity="other">%d avisos SSL</item>
+    </plurals>
+    <string name="label_buscar">Buscar sitio</string>
+    <string name="label_solo_caidos">Solo caídos</string>
+    <string name="label_monitorizado">Monitorizado</string>
+    <string name="panel_vacio">Aún no hay sitios. Pulsa + para añadir el primero.</string>
+    <string name="panel_sin_resultados">Ningún sitio coincide con el filtro.</string>
+
+    <!-- Tarjeta de sitio -->
+    <string name="formato_ms">%1$d ms</string>
+    <string name="sin_dato">—</string>
+    <string name="tarjeta_sin_respuesta">Sin respuesta desde %1$s</string>
+    <string name="tarjeta_sin_comprobar">Pendiente de la primera comprobación</string>
+    <plurals name="tarjeta_ssl_caduca">
+        <item quantity="one">SSL caduca en %d día</item>
+        <item quantity="other">SSL caduca en %d días</item>
+    </plurals>
+    <plurals name="tarjeta_dominio_caduca">
+        <item quantity="one">Dominio caduca en %d día</item>
+        <item quantity="other">Dominio caduca en %d días</item>
+    </plurals>
+    <string name="tarjeta_ssl_caducado">SSL caducado</string>
+    <plurals name="tarjeta_ssl_dias">
+        <item quantity="one">SSL %d día</item>
+        <item quantity="other">SSL %d días</item>
+    </plurals>
+    <string name="tarjeta_deploy">deploy %1$s</string>
+    <string name="separador_punto" translatable="false">" · "</string>
+
+    <!-- Estados del semáforo (el color siempre va acompañado de texto) -->
+    <string name="estado_ok">Operativo</string>
+    <string name="estado_lento">Lento</string>
+    <string name="estado_caido">Caída</string>
+    <string name="estado_desconocido">Sin comprobar</string>
+
+    <!-- Borrado -->
+    <string name="dialogo_borrar_titulo">¿Borrar sitio?</string>
+    <string name="dialogo_borrar_texto">Se eliminará %1$s y sus datos de monitorización.</string>
+    <string name="btn_borrar">Borrar</string>
+    <string name="btn_cancelar">Cancelar</string>
+
     <!-- Textos provisionales de los sprints en curso -->
     <string name="provisional_formulario">El formulario llega en el Sprint 5.</string>
     <string name="provisional_detalle_id">Sitio recibido por parámetro: id = %1$d</string>
@@ -33,6 +88,11 @@
     <string name="cd_abrir_menu">Abrir menú</string>
     <string name="cd_volver">Volver</string>
     <string name="cd_avatar">Avatar del autor</string>
+    <string name="cd_nuevo_sitio">Añadir sitio</string>
+    <string name="cd_favorito">Marcar como favorito</string>
+    <string name="cd_quitar_favorito">Quitar de favoritos</string>
+    <string name="cd_borrar">Borrar sitio</string>
+    <string name="cd_estado">Estado: %1$s</string>
 
     <!-- Errores -->
     <string name="error_sitio_no_encontrado">No se ha encontrado el sitio.</string>

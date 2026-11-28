@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.yeison.studioapp.data.local.EstadoSitio
 import com.yeison.studioapp.data.local.SitioEntity
 import com.yeison.studioapp.data.repository.SitioRepository
+import com.yeison.studioapp.util.Formatos
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +18,9 @@ import kotlinx.coroutines.launch
  *
  * @property sitios lista ya filtrada que se pinta en la LazyColumn.
  * @property totalSitios número total sin filtrar (para el resumen "4 / 5").
- * @property sitiosOk sitios en estado OK o LENTO (responden).
+ * @property sitiosOk sitios en estado OK o LENTO (responden). Chip verde "4 OK".
+ * @property sitiosCaidos sitios en estado CAIDO. Chip rojo "1 caída".
+ * @property avisosCaducidad sitios con SSL o dominio que caduca en 30 días o menos. Chip ámbar.
  */
 data class PanelUiState(
     val sitios: List<SitioEntity> = emptyList(),
@@ -25,6 +28,8 @@ data class PanelUiState(
     val soloCaidos: Boolean = false,
     val totalSitios: Int = 0,
     val sitiosOk: Int = 0,
+    val sitiosCaidos: Int = 0,
+    val avisosCaducidad: Int = 0,
     val ultimaComprobacion: Long? = null
 )
 
@@ -52,6 +57,10 @@ class SitiosViewModel(private val repository: SitioRepository) : ViewModel() {
                 soloCaidos = caidos,
                 totalSitios = lista.size,
                 sitiosOk = lista.count { it.estado == EstadoSitio.OK || it.estado == EstadoSitio.LENTO },
+                sitiosCaidos = lista.count { it.estado == EstadoSitio.CAIDO },
+                avisosCaducidad = lista.count {
+                    Formatos.caducaPronto(it.sslCaducaEpochDay) || Formatos.caducaPronto(it.dominioCaducaEpochDay)
+                },
                 ultimaComprobacion = lista.mapNotNull { it.ultimaComprobacion }.maxOrNull()
             )
         }.stateIn(
