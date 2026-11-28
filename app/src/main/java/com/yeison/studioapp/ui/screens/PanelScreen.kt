@@ -16,7 +16,12 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.size
+import com.yeison.studioapp.ui.components.BannerAviso
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FloatingActionButton
@@ -73,7 +78,18 @@ fun PanelScreen(
     var sitioABorrar by remember { mutableStateOf<SitioEntity?>(null) }
 
     Scaffold(
-        topBar = { StudioTopBar(stringResource(R.string.app_name), onAbrirMenu = onAbrirMenu) },
+        topBar = {
+            StudioTopBar(stringResource(R.string.app_name), onAbrirMenu = onAbrirMenu) {
+                // Botón ↻ del mockup 01. Mientras comprueba muestra un indicador de progreso.
+                if (estado.comprobando) {
+                    CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    IconButton(onClick = viewModel::comprobarTodos, enabled = estado.hayConexion) {
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.cd_comprobar_todos))
+                    }
+                }
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNuevoSitio,
@@ -92,6 +108,10 @@ fun PanelScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { Cabecera(estado) }
+            // Mockup 05: aviso de que se muestran los últimos datos guardados en Room.
+            if (!estado.hayConexion) {
+                item { BannerSinConexion(estado.ultimaComprobacion) }
+            }
             item {
                 Filtros(
                     busqueda = estado.busqueda,
@@ -146,6 +166,18 @@ fun PanelScreen(
             }
         )
     }
+}
+
+/** "Sin conexión. Mostramos la última copia guardada, de hace 47 min." (mockup 05). */
+@Composable
+private fun BannerSinConexion(ultimaComprobacion: Long?) {
+    val texto = if (ultimaComprobacion == null) {
+        stringResource(R.string.sin_conexion_sin_datos)
+    } else {
+        val min = Formatos.minutosDesde(ultimaComprobacion)
+        pluralStringResource(R.plurals.sin_conexion_hace, min, min)
+    }
+    BannerAviso(texto)
 }
 
 /** "Actualizado hace 3 min" + chips "4 OK · 1 caída · 1 aviso SSL" (mockup 01). */
