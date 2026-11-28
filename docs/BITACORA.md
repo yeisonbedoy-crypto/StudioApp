@@ -58,7 +58,7 @@ Dejar un proyecto Android con Jetpack Compose que compile, con todas las depende
 
 ### Pendiente para sprints posteriores
 - Instalar imágenes de sistema **API 26** y **API 33** desde *Android Studio > SDK Manager > SDK Platforms* y crear los AVD del plan de pruebas (§16 del documento maestro). Ahora solo hay imagen API 37.
-- Crear el repositorio remoto (GitHub) y hacer `push` cuando se decida.
+- ~~Crear el repositorio remoto~~ ✅ Enlazado a GitHub: https://github.com/yeisonbedoy-crypto/StudioApp (se suben `main` y cada rama de sprint).
 
 ### Cómo explicarlo en la defensa
 - *¿Por qué minSdk 26?* Por el análisis de la UT1 (Android 8.0+). Además permite usar `java.time` para las fechas de caducidad sin librerías extra.

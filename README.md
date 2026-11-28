@@ -7,6 +7,8 @@ App Android para freelancers y agencias pequeñas que centraliza el estado de su
 
 > 🚧 **Estado:** Sprint 0 completado (proyecto configurado). Este README se completa al final con el alcance, las capturas comparativas y las pruebas.
 
+**Repositorio:** https://github.com/yeisonbedoy-crypto/StudioApp
+
 ## Cómo ejecutar
 1. Abrir la carpeta `StudioApp` en Android Studio.
 2. Esperar a que Gradle sincronice.
