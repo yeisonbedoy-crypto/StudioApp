@@ -32,7 +32,7 @@ Por terminal (Windows): `gradlew.bat assembleDebug` → `app/build/outputs/apk/d
 | 3 | Navegación: sealed class, NavHost, Drawer | ✅ |
 | 4 | Panel (mockup 01) | ✅ |
 | 5 | Formulario alta/edición | ✅ |
-| 6 | Detalle (mockup 02) | ⏳ |
+| 6 | Detalle (mockup 02) | ✅ |
 | 7 | Extras: reintentar comprobación, filtro, sin conexión | ⏳ |
 | 8 | Calidad | ⏳ |
 | 9 | Pruebas en AVD | ⏳ |

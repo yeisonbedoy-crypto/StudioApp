@@ -33,6 +33,7 @@ class FormatosTest {
         val zona = ZoneId.of("Atlantic/Canary")
         val millis = ZonedDateTime.of(2026, 11, 28, 14, 2, 0, 0, zona).toInstant().toEpochMilli()
         assertEquals("14:02", Formatos.hora(millis, zona))
+        assertEquals("28/11/2026 14:02", Formatos.fechaHora(millis, zona))
     }
 
     @Test
