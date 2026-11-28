@@ -93,7 +93,8 @@ fun AppNavHost(
                 DetalleSitioScreen(
                     sitioId = sitioId,
                     viewModel = vm,
-                    onVolver = { navController.popBackStack() }
+                    onVolver = { navController.popBackStack() },
+                    onEditar = { navController.navigate(Ruta.Editar.crearRuta(sitioId)) }
                 )
             }
 

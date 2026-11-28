@@ -71,8 +71,32 @@
     <string name="btn_borrar">Borrar</string>
     <string name="btn_cancelar">Cancelar</string>
 
+    <!-- Formulario de alta / edición (fase 2) -->
+    <string name="form_seccion_sitio">Sitio</string>
+    <string name="form_seccion_caducidades">Caducidades</string>
+    <string name="form_seccion_monitorizacion">Monitorización</string>
+    <string name="label_nombre">Nombre del sitio *</string>
+    <string name="label_url">URL *</string>
+    <string name="ayuda_url">Debe empezar por https:// (p. ej. https://tienda-ana.es)</string>
+    <string name="label_cliente">Cliente</string>
+    <string name="label_ssl">Caducidad del certificado SSL</string>
+    <string name="label_dominio">Caducidad del dominio</string>
+    <string name="ayuda_fecha">Formato AAAA-MM-DD o pulsa el calendario</string>
+    <string name="label_deploy">Último despliegue</string>
+    <string name="ayuda_deploy">Versión o referencia, p. ej. v1.4.2</string>
+    <string name="label_monitorizar">Monitorizar este sitio</string>
+    <string name="ayuda_monitorizar">Si lo desmarcas, el sitio se guarda pero no se comprueba.</string>
+    <string name="error_nombre">El nombre es obligatorio</string>
+    <string name="error_url">La URL debe empezar por https:// e incluir un dominio</string>
+    <string name="error_fecha">Fecha no válida. Usa AAAA-MM-DD</string>
+    <string name="form_campos_obligatorios">* Campos obligatorios</string>
+    <string name="btn_guardar">Guardar sitio</string>
+    <string name="btn_guardar_cambios">Guardar cambios</string>
+    <string name="btn_aceptar">Aceptar</string>
+    <string name="cd_elegir_fecha">Elegir fecha en el calendario</string>
+    <string name="cd_editar">Editar sitio</string>
+
     <!-- Textos provisionales de los sprints en curso -->
-    <string name="provisional_formulario">El formulario llega en el Sprint 5.</string>
     <string name="provisional_detalle_id">Sitio recibido por parámetro: id = %1$d</string>
 
     <!-- Acerca de (maquetación estática, fase 1) -->
