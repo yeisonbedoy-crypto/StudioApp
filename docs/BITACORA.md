@@ -134,3 +134,67 @@ Tener la persistencia local completa (Entity, DAO, Database Singleton y Reposito
 - *¿Cómo opera tu @Dao?* Es una interfaz con anotaciones. KSP genera en compilación `SitioDao_Impl` con el SQL real. `@Insert/@Update/@Delete` trabajan por clave primaria. `@Query` es SQL que Room valida al compilar. Las funciones `suspend` no bloquean el hilo principal. La que devuelve `Flow` vuelve a emitir cada vez que cambia la tabla.
 - *¿Por qué Singleton?* Abrir la BD es caro y dos instancias podrían pisarse. `@Volatile` hace que todos los hilos vean el valor actualizado; `synchronized` con doble comprobación garantiza que solo se cree una.
 - *¿Cómo demuestras que persiste?* El test `persistencia_losDatosSiguenTrasCerrarYReabrirLaBaseDeDatos` cierra y reabre la BD en archivo. Además, a mano: cerrar la app desde Recientes y volver a abrirla (Sprint 4 en adelante, cuando haya lista).
+
+
+---
+
+## Sprint 2 · ViewModels y Factory
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/2-viewmodels` · **Criterio de la rúbrica:** 2 (Arquitectura MVVM y Factory, 25 %)
+
+### Objetivo
+Crear la capa de lógica: un ViewModel por pantalla, con estado observable y corrutinas, y una `ViewModelProvider.Factory` propia que les inyecte el repositorio.
+
+### Qué se hizo
+| Paso | Archivo(s) | Commit |
+|---|---|---|
+| ViewModel del Panel | `viewmodel/SitiosViewModel.kt` (+ `PanelUiState`) | `feat(viewmodel): crear SitiosViewModel con stateIn` |
+| ViewModel del Detalle | `viewmodel/DetalleSitioViewModel.kt` (+ `DetalleUiState`) | `feat(viewmodel): crear DetalleSitioViewModel y DetalleUiState` |
+| ViewModel del Formulario | `viewmodel/SitioFormState.kt`, `viewmodel/SitioFormViewModel.kt` | `feat(viewmodel): crear SitioFormViewModel con validación` |
+| Factory | `viewmodel/AppViewModelFactory.kt` | `feat(viewmodel): añadir AppViewModelFactory` |
+| Tests unitarios | `test/.../FakeSitioDao.kt`, `MainDispatcherRule.kt`, `SitioFormStateTest.kt`, `ViewModelsTest.kt` | `test(viewmodel): añadir tests unitarios de ViewModels, formulario y Factory` |
+
+### Diseño de cada ViewModel
+| ViewModel | Estado que expone | Tipo de estado | Eventos que recibe |
+|---|---|---|---|
+| `SitiosViewModel` | `PanelUiState` (lista filtrada, búsqueda, "solo caídos", resumen OK/total, última comprobación) | `StateFlow` creado con `combine(...).stateIn(WhileSubscribed(5000))` | `onBusquedaChange`, `onSoloCaidosChange`, `alternarMonitorizado`, `alternarFavorito`, `borrar` |
+| `DetalleSitioViewModel` | `DetalleUiState` = `Cargando` / `Exito(sitio)` / `Error(@StringRes)` | `MutableStateFlow` privado + `StateFlow` público | `cargarDetalle(id)` con `withContext(Dispatchers.IO)` |
+| `SitioFormViewModel` | `SitioFormState` + `guardado` | `mutableStateOf` (estado de Compose) | `cargarParaEditar(id)`, `on...Change` por campo, `guardar()` |
+
+### Decisiones
+- **Las dos formas de estado observable:** `StateFlow` en Panel y Detalle, `mutableStateOf` en el Formulario. La UT2 admite ambas; así el proyecto demuestra las dos y se puede explicar cuándo conviene cada una.
+- **Filtro en el ViewModel, no en SQL:** la búsqueda se combina con el Flow de Room (`combine`). Con pocos sitios es más simple y se puede probar sin base de datos.
+- **`Error` guarda un `@StringRes Int`** y no un texto, para respetar la prohibición de textos escritos en el código.
+- **El dispatcher de IO entra por el constructor** (`ioDispatcher = Dispatchers.IO` por defecto), así los tests lo sustituyen. La Factory usa el valor por defecto.
+- **Validación en `SitioFormState`**, no en la pantalla: URL `https://` con dominio, fechas `AAAA-MM-DD` válidas u omitidas, nombre no vacío.
+- **Edición sin pisar datos de monitorización:** al guardar una edición se conservan `estado`, `tiempoRespuestaMs`, `uptime30d` y `ultimaComprobacion`.
+- **`cargarParaEditar` solo carga una vez**, para que al rotar la pantalla no se pierda lo que el usuario ya había cambiado.
+- **Una sola Factory** para los tres ViewModels (con `isAssignableFrom`), en vez de una por ViewModel.
+
+### Problemas y soluciones
+1. **Gradle cogió un JRE sin `jlink`.** Tras recargarse el proyecto en el IDE, el daemon de Gradle se lanzó con el JRE de la extensión de Java de VS Code, que no incluye `jlink`, y AGP no pudo preparar el JDK de Android. **Solución:** en la terminal, indicar a Gradle que use solo el JDK de Android Studio (`-Porg.gradle.java.installations.paths=C:/Program Files/Android/Android Studio/jbr` y `auto-detect=false`). No se cambia ningún archivo del proyecto: en Android Studio no pasa porque usa su propio JBR.
+2. **Los tests unitarios dan `ClassNotFoundException` en la ruta del proyecto.** Compilan, pero el proceso de pruebas de Java no encuentra las clases porque la ruta tiene caracteres no ASCII (`2º-año`, `Aplicación`). Forzar UTF-8 en la JVM no lo arregló, y un *junction* tampoco (Gradle resuelve la ruta real). **Comprobación:** con una copia del proyecto en una ruta solo ASCII, los 16 tests pasan. **Mientras tanto** se ejecutan en esa copia temporal. **Solución definitiva (decisión del autor):** mover el proyecto a una ruta sin tildes ni `º`, por ejemplo `E:\PGL\StudioApp`. Es el mismo motivo por el que AGP pide `android.overridePathCheck=true`. Los tests instrumentados (Sprint 1) no se ven afectados porque se ejecutan dentro del emulador.
+
+### Verificación
+- [x] `compileDebugKotlin` → BUILD SUCCESSFUL en cada commit.
+- [x] **16 tests unitarios, 0 fallos** (en copia con ruta ASCII; ver problema 2):
+
+![Resumen de tests unitarios](capturas/tests/sprint2_unit_tests_resumen.png)
+
+![ViewModelsTest](capturas/tests/sprint2_ViewModelsTest.png)
+
+| Test | Qué demuestra |
+|---|---|
+| `panel_muestraTodosYCalculaElResumen` | `stateIn` emite la lista de Room y el resumen OK/total (OK y LENTO cuentan como "responden") |
+| `panel_filtraPorBusquedaYPorSoloCaidos` | `combine` del Flow con los filtros |
+| `panel_checkboxFavoritoYBorrar_actualizanLaListaSinRecargar` | Tras escribir, la lista se actualiza sola (reactividad, sin recarga manual) |
+| `detalle_idExistente_terminaEnExito` / `detalle_idInexistente_terminaEnErrorConTextoDeStrings` | Estados de `DetalleUiState` |
+| `formulario_invalido_noGuarda` / `formulario_nuevo_inserta` / `formulario_edicion_actualizaYConservaElEstado` | Validación, INSERT y UPDATE |
+| `factory_creaCadaViewModelConElRepositorio` / `factory_conViewModelDesconocido_lanzaExcepcion` | La Factory construye cada ViewModel y rechaza los desconocidos |
+| `SitioFormStateTest` (6) | Reglas de validación y conversión formulario ↔ entidad |
+
+### Cómo explicarlo en la defensa
+- *¿Cómo funciona tu Factory?* Recibe el repositorio en el constructor. `viewModel(factory = …)` busca primero en el `ViewModelStore` del destino; si el ViewModel ya existe lo devuelve (por eso sobrevive a la rotación) y si no, llama a `create()`, que compara la clase con `isAssignableFrom` y construye el ViewModel pasándole el repositorio. Hace falta porque nuestros ViewModels tienen parámetros y Android, por defecto, solo sabe crearlos sin parámetros.
+- *¿Qué hace `stateIn` y por qué `WhileSubscribed(5000)`?* Convierte el Flow frío de Room en un `StateFlow` con valor inicial dentro de `viewModelScope`. Mantiene la consulta viva 5 s tras dejar de observarla: una rotación no la relanza, pero si la app pasa a segundo plano se para.
+- *¿Por qué `_uiState` privado y `uiState` público?* Solo el ViewModel puede cambiar el estado; la pantalla solo lo lee. Así la UI no puede saltarse la lógica.
+- *¿Cómo sabes que la lógica funciona sin la interfaz?* Con los tests unitarios y un DAO falso en memoria. Es una de las ventajas de separar capas.

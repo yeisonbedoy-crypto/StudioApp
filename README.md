@@ -28,7 +28,7 @@ Por terminal (Windows): `gradlew.bat assembleDebug` → `app/build/outputs/apk/d
 |---|---|---|
 | 0 | Proyecto, dependencias, Manifest, Git | ✅ |
 | 1 | Datos: Entity, DAO, Database, Repository | ✅ (7/7 tests) |
-| 2 | ViewModels + Factory | ⏳ |
+| 2 | ViewModels + Factory | ✅ (16/16 tests unitarios) |
 | 3 | Navegación: sealed class, NavHost, Drawer | ⏳ |
 | 4 | Panel (mockup 01) | ⏳ |
 | 5 | Formulario alta/edición | ⏳ |
