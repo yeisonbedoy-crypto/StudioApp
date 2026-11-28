@@ -11,3 +11,5 @@ Registro de uso de herramientas de IA, como exige el apartado 4.1 de la activida
 | 2026-11-28 | 0 | Creación del proyecto | Generó la configuración de Gradle, el Manifest, el tema con la paleta de los mockups, el icono y la pantalla provisional | Revisado; minSdk 26 tomado de la UT1 |
 | 2026-11-28 | 0 | Resolución de errores de compilación | Diagnosticó el escape del regex en `settings.gradle.kts` y la incompatibilidad de KSP 2.2.10-2.0.2 con el Kotlin integrado de AGP 9; propuso KSP 2.3.14 tras consultar Maven Central | Aceptado tras compilar con éxito. Aprendizaje documentado en la bitácora |
 | 2026-11-28 | 0 | Prueba en emulador | Arrancó el AVD, instaló la APK y tomó la captura de verificación | Captura revisada |
+| 2026-11-28 | 1 | Capa de datos Room | Escribió EstadoSitio, SitioEntity, SitioDao, AppDatabase (Singleton), SitioRepository, StudioApplication y los datos de ejemplo, con comentarios explicativos | Pendiente de revisión línea a línea por el autor |
+| 2026-11-28 | 1 | Pruebas del DAO | Escribió 7 pruebas instrumentadas (CRUD, orden, Flow, persistencia) | Pendiente de ejecución en AVD API 33 por el autor |

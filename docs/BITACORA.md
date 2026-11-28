@@ -64,3 +64,58 @@ Dejar un proyecto Android con Jetpack Compose que compile, con todas las depende
 - *¿Por qué minSdk 26?* Por el análisis de la UT1 (Android 8.0+). Además permite usar `java.time` para las fechas de caducidad sin librerías extra.
 - *¿Qué es KSP?* Un procesador que, al compilar, lee las anotaciones `@Dao`/`@Database` y genera las clases que las implementan (`SitioDao_Impl`).
 - *¿Qué hace el BOM de Compose?* Fija versiones compatibles entre sí para todas las librerías de Compose, así no hay que poner versión a cada una.
+
+---
+
+## Sprint 1 · Capa de datos con Room
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/1-datos` · **Criterio de la rúbrica:** 1 (Persistencia con Room, 25 %)
+
+### Objetivo
+Tener la persistencia local completa (Entity, DAO, Database Singleton y Repositorio) y el contenedor de dependencias, listos para que los ViewModels del Sprint 2 los usen.
+
+### Qué se hizo
+| Paso | Archivo(s) | Commit |
+|---|---|---|
+| Modelo de datos | `data/local/EstadoSitio.kt`, `data/local/SitioEntity.kt` | `feat(data): crear SitioEntity y enum EstadoSitio` |
+| DAO con CRUD + Flow | `data/local/SitioDao.kt` | `feat(data): crear SitioDao con CRUD y consulta reactiva Flow` |
+| Base de datos Singleton + Repositorio | `data/local/AppDatabase.kt`, `data/repository/SitioRepository.kt` | `feat(data): crear AppDatabase Singleton y SitioRepository` |
+| Contenedor de dependencias | `StudioApplication.kt` + `android:name` en el Manifest | `feat(app): añadir StudioApplication como contenedor de dependencias` |
+| Datos de ejemplo de los mockups | `data/local/DatosEjemplo.kt` | `feat(data): precargar los sitios de ejemplo de los mockups` |
+| Pruebas instrumentadas | `androidTest/.../data/SitioDaoTest.kt` | `test(data): añadir pruebas instrumentadas del DAO y de persistencia` |
+
+### Modelo de datos (tabla `sitios`)
+| Columna | Tipo | Origen en los mockups |
+|---|---|---|
+| `id` | INTEGER PK autogenerada | Viajará en la ruta `detalle/{sitioId}` |
+| `nombre`, `url`, `cliente` | TEXT | Mockup 01 |
+| `estado` | TEXT (enum `OK/LENTO/CAIDO/DESCONOCIDO`) | Semáforo (01), etiqueta "Caída" (02) |
+| `tiempoRespuestaMs` | INTEGER nulable | "184 ms" (01) |
+| `uptime30d` | REAL nulable | "Uptime 30 días 98.7 %" (02) |
+| `sslCaducaEpochDay`, `dominioCaducaEpochDay` | INTEGER nulable | "SSL caduca 9 días", "Dominio caduca 240 días" (02) |
+| `ultimoDeploy` | TEXT | "Último deploy v1.4.2" (02) |
+| `ultimaComprobacion` | INTEGER nulable (ms) | "Última comprobación 09:25" (05) |
+| `monitorizado` | INTEGER 0/1 | **Checkbox** del formulario y la tarjeta |
+| `favorito` | INTEGER 0/1 | Icono corazón (fase 3) |
+
+### Decisiones
+- **Fechas en vez de "días restantes"**: los días cambian solos cada día; la fecha no. Se calcularán al pintar con `java.time`, disponible porque minSdk = 26.
+- **Enum guardado como texto**: Room lo hace automáticamente. No se deben renombrar los valores una vez haya datos.
+- **`Flow` sin `suspend`** en `observarTodos()`, y el resto `suspend`: Room ejecuta todo fuera del hilo principal.
+- **Repositorio** aunque solo haya una fuente de datos: aísla a los ViewModels de Room y deja preparada una futura API remota.
+- **`StudioApplication` con `by lazy`**: inyección de dependencias manual (Hilt y Koin están prohibidos). La BD no se abre hasta que alguien la usa.
+- **Datos de ejemplo** con `RoomDatabase.Callback.onCreate` y `ContentValues` (lo mismo que en la fase 5). Se cargan solo al crear la BD, para que la app arranque con los mismos sitios que los mockups y las capturas comparativas coincidan.
+
+### Problemas y soluciones
+1. **El emulador API 37 no aguanta las pruebas.** Durante `connectedDebugAndroidTest` el emulador `Medium_Phone` (imagen con Play Store, API 37) se desconectó a mitad. Gradle terminó con "BUILD SUCCESSFUL" pero **sin resultados de tests**, así que la prueba no cuenta como hecha. Decisión: dejar de lanzar emuladores desde la terminal. Los tests y la app se ejecutan desde Android Studio, en los AVD de API 26 y API 33 (imágenes *Google APIs*, más ligeras).
+
+### Verificación
+- [x] `compileDebugKotlin` y `assembleDebug` → BUILD SUCCESSFUL en cada commit.
+- [x] KSP genera `AppDatabase_Impl.kt` y `SitioDao_Impl.kt` (`app/build/generated/ksp/`): las consultas SQL se validaron al compilar.
+- [x] `assembleDebugAndroidTest` → los tests compilan.
+- [ ] **Pendiente:** ejecutar `SitioDaoTest` en un AVD (7 pruebas) y anotar el resultado aquí.
+
+### Cómo explicarlo en la defensa
+- *¿Cómo opera tu @Dao?* Es una interfaz con anotaciones. KSP genera en compilación `SitioDao_Impl` con el SQL real. `@Insert/@Update/@Delete` trabajan por clave primaria. `@Query` es SQL que Room valida al compilar. Las funciones `suspend` no bloquean el hilo principal. La que devuelve `Flow` vuelve a emitir cada vez que cambia la tabla.
+- *¿Por qué Singleton?* Abrir la BD es caro y dos instancias podrían pisarse. `@Volatile` hace que todos los hilos vean el valor actualizado; `synchronized` con doble comprobación garantiza que solo se cree una.
+- *¿Cómo demuestras que persiste?* El test `persistencia_losDatosSiguenTrasCerrarYReabrirLaBaseDeDatos` cierra y reabre la BD en archivo. Además, a mano: cerrar la app desde Recientes y volver a abrirla (Sprint 4 en adelante, cuando haya lista).
