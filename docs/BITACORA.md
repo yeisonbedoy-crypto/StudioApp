@@ -267,3 +267,83 @@ Conectar todas las pantallas con Navigation Compose: rutas en una `sealed class`
 - *¿Cómo viajan los parámetros en tu sealed class?* `Ruta.Detalle.crearRuta(3)` genera `"detalle/3"`. El `NavHost` tiene el patrón `"detalle/{sitioId}"` con `navArgument("sitioId") { type = NavType.IntType }`, así que extrae el 3, lo convierte a `Int` y lo guarda en los argumentos del `NavBackStackEntry`. La pantalla lo lee con `arguments?.getInt("sitioId")` y `LaunchedEffect(sitioId)` lanza la carga en el ViewModel.
 - *¿Por qué el Drawer se abre con `scope.launch`?* `drawerState.open()` y `close()` son funciones `suspend` (animan el menú), así que necesitan una corrutina; `rememberCoroutineScope()` da una ligada a la composición.
 - *¿Qué pasa con los ViewModels al navegar?* Cada destino tiene su propio `ViewModelStore`: el ViewModel vive mientras el destino esté en la pila y se destruye al hacer `popBackStack()`.
+
+
+---
+
+## Sprint 4 · Panel "lista con semáforo" (mockup 01)
+
+**Fecha:** 2026-11-28 · **Rama:** `sprint/4-panel` · **Criterios de la rúbrica:** 1 (CRUD y persistencia) y 4 (Interfaz Compose y fidelidad a la UT1)
+
+### Objetivo
+Implementar la pantalla principal fiel al mockup 01, con todas las operaciones de la lista: ver (Flow), actualizar con Checkbox y favorito, borrar, y filtrar.
+
+### Referencia visual
+Además del PNG de Figma (de poca resolución), la UT1 incluye la maqueta navegable `yeiStuido_maqueta.html`. Se renderizó con Chrome headless a doble resolución y se recortaron sus pantallas en `docs/capturas/mockups/` (`mockup_01_lista.png` … `mockup_07_tableta.png`). La paleta del tema se ajustó a sus variables CSS.
+
+### Qué se hizo
+| Paso | Archivo(s) | Commit |
+|---|---|---|
+| Paleta y tema de la maqueta | `ui/theme/Color.kt`, `Theme.kt` | `style(ui): ajustar la paleta y el tema a la maqueta de la UT1` |
+| Contadores de los chips | `util/Formatos.kt`, `viewmodel/SitiosViewModel.kt` | `feat(viewmodel): añadir contadores de caídas y avisos de caducidad al Panel` |
+| Pantalla y componentes | `ui/screens/PanelScreen.kt`, `ui/components/SitioCard.kt`, `ui/components/EstadoVisual.kt`, `strings.xml`, `AppNavHost.kt` | `feat(ui): implementar PanelScreen con LazyColumn y SitioCard` |
+| Tests | `test/.../util/FormatosTest.kt`, `ViewModelsTest.kt` | `test: añadir FormatosTest y comprobar los contadores del Panel` |
+
+### Elementos del mockup 01 y cómo se implementaron
+| Mockup | Implementación |
+|---|---|
+| "Actualizado hace 3 min" | Máximo de `ultimaComprobacion` → `Formatos.minutosDesde` → plural de `strings.xml` |
+| Chips "4 OK · 1 caída · 1 aviso SSL" | `PanelUiState.sitiosOk / sitiosCaidos / avisosCaducidad` (aviso = SSL o dominio a ≤ 30 días). Los chips de caídas y avisos solo aparecen si hay alguno |
+| Punto verde/ámbar/rojo | `PuntoEstado`: además del color, anuncia "Estado: Caída" a TalkBack (la información no depende solo del color, como se prometió en la UT1) |
+| Subtítulo | Prioridad: caído → "Sin respuesta desde 14:02"; SSL/dominio ≤ 30 días → "SSL caduca en 9 días"; normal → "SSL 210 días · deploy v2.3.0" |
+| "184 ms" a la derecha | Negro si OK, ámbar si LENTO, "—" rojo si CAÍDO |
+| Tarjetas blancas con borde fino | `Card` + `BorderStroke(outlineVariant)` |
+
+### Añadido respecto al mockup (y por qué)
+| Elemento | Motivo |
+|---|---|
+| Fila con **Checkbox "Monitorizado"**, ♥ y 🗑 en cada tarjeta | La rúbrica pide actualizar con Checkbox y borrar desde la lista. Se separa con un divisor para no recargar la parte superior, que sigue al mockup |
+| **Buscador** (`OutlinedTextField`) + **"Solo caídos"** (Checkbox) | UT2 §1.4: formularios para "crear, editar o **filtrar**" registros |
+| **FAB "+"** | Acceso directo a "Añadir sitio" |
+| **Diálogo de confirmación** al borrar | Evita borrados accidentales |
+
+### Decisiones
+- **La cabecera va dentro de la `LazyColumn`** (`item {}`): en horizontal o en pantallas pequeñas todo se desplaza junto y nada se corta.
+- **Chips con `horizontalScroll`:** si no caben en pantallas estrechas, se desplazan en vez de partirse.
+- **`items(key = { it.id })` + `animateItem()`** (fase 3): Compose identifica cada tarjeta y anima los cambios de orden (por ejemplo, al marcar favorito sube arriba).
+- **Fila "Solo caídos" con `Modifier.toggleable`:** se puede pulsar en el texto, no solo en la casilla (área táctil mayor y mejor accesibilidad).
+- **`Formatos` en un paquete neutro `util`:** lo usan el ViewModel y la UI, y así el ViewModel no depende del paquete `ui`.
+- **El diálogo de borrado guarda su estado en el Composable** (`remember`): es estado de interfaz, no de datos.
+
+### Problemas y soluciones
+1. **El filtro "Solo caídos" no respondía al pulsar el texto**, solo la casilla. Detectado en la prueba automática del emulador. Solución: `toggleable` en toda la fila.
+2. **El Drawer se veía lila** (tonos por defecto de Material 3). Solución: fijar `surfaceContainer*` y `secondaryContainer` en el tema.
+3. **Aviso del compilador** en `@StringRes` de `DetalleUiState.Error`. Solución: `@param:StringRes`.
+
+### Verificación (emulador Pixel_API33)
+- [x] `installDebug` correcto; 20 tests unitarios en verde (4 nuevos de `FormatosTest` y los contadores del Panel).
+- [x] **Checkbox:** desmarcar "Monitorizado" en `blog-agencia.com` se refleja al momento (UPDATE + Flow).
+- [x] **Favorito:** ♥ en `portfolio-luis.dev`, que sube al principio de la lista.
+- [x] **Persistencia:** `am force-stop` + reabrir → favorito y Checkbox se mantienen.
+- [x] **Buscador:** "agencia" deja solo `blog-agencia.com`.
+- [x] **Solo caídos:** deja solo `app-reservas.io`.
+- [x] **Borrar:** aparece el diálogo con el nombre del sitio; "Cancelar" no borra nada.
+- [x] **Rotación:** en horizontal todo es visible y desplazable.
+
+![Comparativa mockup vs app](capturas/comparativas/panel_mockup_vs_api33.png)
+
+| Checkbox + favorito | Tras forzar cierre y reabrir | Búsqueda | Solo caídos | Diálogo borrar |
+|---|---|---|---|---|
+| ![](capturas/app/sprint4_api33_checkbox_favorito.png) | ![](capturas/app/sprint4_api33_persistencia_tras_cierre.png) | ![](capturas/app/sprint4_api33_busqueda.png) | ![](capturas/app/sprint4_api33_solo_caidos.png) | ![](capturas/app/sprint4_api33_dialogo_borrar.png) |
+
+![Panel en horizontal](capturas/app/sprint4_api33_panel_horizontal.png)
+
+### ⚠️ Decisión pendiente del autor: barra inferior
+La maqueta HTML de la UT1 tiene una **barra inferior "Sitios · Avisos · Ajustes"** que no aparece en el PNG de Figma, y la app usa el menú lateral (Drawer) de la fase 6. La UT2 permite combinar ambos. Opciones:
+- **A. Mantener solo el Drawer** (lo que hay ahora; cumple la rúbrica). En el README se justificaría el cambio respecto a la maqueta.
+- **B. Añadir también la BottomBar** (Sitios = Panel, Avisos = sitios caídos o con caducidad próxima, Ajustes = Acerca de) y dejar el Drawer para el perfil. Más fiel a la maqueta; cuesta aproximadamente un sprint pequeño.
+
+### Cómo explicarlo en la defensa
+- *¿Por qué la lista se actualiza sola al marcar el Checkbox?* El Checkbox llama a `viewModel.alternarMonitorizado(sitio)`, que hace `repository.actualizar(sitio.copy(...))` en `viewModelScope`. Room ejecuta el `UPDATE` e invalida la tabla `sitios`, el `Flow` de `observarTodos()` emite la lista nueva, `stateIn` la publica en el `StateFlow` y `collectAsStateWithLifecycle()` recompone la pantalla.
+- *¿Para qué sirve `key` en `items()`?* Para que Compose sepa qué tarjeta es cuál aunque cambie el orden: no recompone toda la lista y no mezcla estados entre tarjetas.
+- *¿Dónde se calculan los chips?* En el ViewModel (`PanelUiState`). La pantalla solo los pinta; por eso se pueden probar con tests unitarios.
