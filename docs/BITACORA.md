@@ -791,9 +791,9 @@ En el Sprint 7 el emulador **Pixel 7 API 33** no resolvía nombres de dominio y 
 
 ---
 
-## Sprint 12 · Rediseño visual (planificado)
+## Sprint 12 · Rediseño visual
 
-**Fecha de planificación:** 2026-11-30 · **Rama:** `sprint/12-diseno-visual` · **Criterios de la rúbrica:** 3 (interfaz Compose y Material 3) y 5 (uso responsable de la IA)
+**Fecha:** 2026-11-30 (plan e implementación) · **Rama:** `sprint/12-diseno-visual` · **Criterios de la rúbrica:** 3 (interfaz Compose y Material 3) y 5 (uso responsable de la IA)
 
 ### Por qué
 La app funciona y usa datos reales, pero su aspecto sigue siendo el Material 3 por defecto con la paleta azul de la maqueta de la UT1. El autor quiere una presentación visual propia y distinta. Para no improvisar el diseño, este sprint usa una **skill de diseño para Claude Code** y una imagen de referencia.
@@ -893,7 +893,61 @@ El autor aprobó la paleta, las formas y la tipografía, y añadió tres cosas:
 8. `docs: capturas antes/después, README, AI log y ESTADO`
 
 ### Definition of Done del sprint
-- [ ] Ningún color ni tamaño de texto fijo en los componentes: todo sale de `MaterialTheme`.
-- [ ] Contraste ≥ 4,5 : 1 en claro y en oscuro, y estados siempre con texto, no solo con color.
-- [ ] Capturas antes y después del Panel, el Detalle y el Formulario en API 26 y API 33.
-- [ ] Los 34 tests unitarios y los 12 instrumentados siguen en verde, y Lint sin errores.
+- [x] Ningún color ni tamaño de texto fijo en los componentes: todo sale de `MaterialTheme` o de `StudioTema.estados`.
+- [x] Contraste ≥ 4,5 : 1 en claro y en oscuro, y estados siempre con texto, no solo con color.
+- [x] Capturas antes y después del Panel, el Detalle y el Formulario en **API 33**. *(API 26: pendiente, ver ESTADO.md.)*
+- [x] Tests en verde (**40** unitarios y **13** instrumentados en API 33) y Lint sin errores.
+
+### Qué se hizo (commits)
+| Commit | Contenido |
+|---|---|
+| `docs: plan del Sprint 12 e instalación de la skill UI/UX Pro Max` | Investigación de skills, skill en `.claude/skills/`, referencia `ref1` y propuesta de diseño |
+| `feat(tema): paleta salvia, formas y tipografía Outfit/Work Sans` | `Color.kt`, `Theme.kt` (`Shapes`, `LocalColoresEstado`), `Type.kt` con fuentes variables; los componentes dejan de usar constantes de color globales |
+| `docs: ampliación del plan…` | `ref2`, vista previa del hero, solo dominios propios |
+| `feat(datos): historial por periodo y resumen del Panel` | `ComprobacionDao.historialDesde`, `Periodo`, `ResumenTiempos`, `cambiarPeriodo`, campos nuevos de `PanelUiState`; `HistorialTest` (6) y un test instrumentado |
+| `feat(ui): Panel con cabecera grande y resumen 2x2 (ref2)` | `BotonCircular`, `FichaResumen`, `Graficos.kt` (arco, anillo, barras), `FilterChip`, tarjetas sin borde |
+| `feat(ui): Detalle con gráfica del historial…` | Cifra grande + pastilla, `GraficaArea`, media/mín./máx., `SegmentedButton` |
+| `feat(ui): pantalla Vista previa del hero con WebView` | Ruta `vista_previa/{sitioId}`, `WebHero`, `VistaPreviaScreen`, tarjeta en el Detalle |
+| `style(ui): Formulario, Drawer y Acerca de…` | Secciones sin borde y botón tipo píldora |
+| `chore: limpiar textos y ChipResumen sin uso…` | 17 textos sin uso fuera (aviso `UnusedResources` de Lint) y comparativas |
+
+### Decisiones
+- **La paleta de `ref2` (lima) no se usa;** se adapta su estructura a la paleta salvia ya aprobada. El autor la consideraba "muy simple y muy genérica".
+- **Ningún gráfico decorativo sin datos.** `ref2` dibuja ondas de ejemplo. Aquí cada gráfico sale de un dato real del ViewModel: uptime medio, ms por sitio, estado por sitio, días de SSL e historial de `comprobaciones`.
+- **Sin librerías nuevas.** Los gráficos se dibujan con `Canvas` y el rayo es un vector propio, para no añadir `material-icons-extended`. La vista previa usa el `WebView` del sistema y no un servicio de capturas, que pediría API key y enviaría las URL a un tercero.
+- **`OutlinedTextField` y el Checkbox "Monitorizado" se mantienen** porque los cita la rúbrica. Solo "Solo caídos" pasa a `FilterChip`.
+- **El Detalle deja de repetir** estado y última respuesta en la rejilla: ya están arriba, en grande.
+- **Colores de estado en un `CompositionLocal`**, porque Material 3 no tiene roles semánticos para ok/lento/caído y antes no cambiaban en modo oscuro.
+
+### Verificación (Pixel 7 API 33, 4 GB de RAM)
+![Antes y después](capturas/comparativas/sprint12_antes_despues_panel_detalle.png)
+
+![Vista previa, formulario y modo oscuro](capturas/comparativas/sprint12_nuevo.png)
+
+| Prueba | Resultado |
+|---|---|
+| Panel con los 6 dominios propios tras dos comprobaciones | ✅ Uptime medio 100 %, respuesta media 220 ms, 6/6 responden, SSL más próximo 42 días |
+| Detalle de `emekicafes.com`: gráfica de 24 h y media/mín./máx. | ✅ 975 / 182 / 1768 ms (la 1.ª comprobación es en frío) |
+| Selector 24 h · 7 días · 30 días | ✅ Recarga el historial (cubierto también por `HistorialTest`) |
+| Vista previa de `keyroncerrajeros.es` | ✅ Hero real cargado, sin ANR; "Abrir en el navegador" |
+| Modo oscuro (`cmd uimode night yes`) | ✅ Panel y Detalle legibles con la paleta salvia clara |
+| Unitarios | ✅ **40/40** (antes 34) |
+| Instrumentados en API 33 | ✅ **13/13** (`ComprobacionDaoTest` 5, `MigracionTest` 1, `SitioDaoTest` 7) |
+| Lint | ✅ 0 errores (solo avisos de versiones nuevas, decisión del Sprint 8) |
+
+| Formulario | Drawer | Acerca de | Detalle (parte inferior) |
+|---|---|---|---|
+| ![](capturas/app/sprint12_api33_formulario.png) | ![](capturas/app/sprint12_api33_drawer.png) | ![](capturas/app/sprint12_api33_acerca_de.png) | ![](capturas/app/sprint12_api33_detalle_inferior.png) |
+
+### Problemas encontrados
+1. **ANR al abrir el Detalle con una miniatura `WebView`.** El logcat mostró "Input dispatching timed out… Waited 5004ms": el primer `WebView` de la app inicializa Chromium en el hilo principal. Se quitó la miniatura del Detalle, que ahora tiene una tarjeta que abre la Vista previa, y en la Vista previa el `WebView` se crea después del primer frame. Después: sin ANR.
+2. **Título "Tus proyectos" partido en "proyecto / s"** porque la tarjeta de la última comprobación era demasiado ancha. Ahora es más estrecha (`widthIn(max = 150.dp)`), con la hora arriba y el "hace…" debajo.
+3. **Emulador lento y "System UI isn't responding".** El AVD tenía 2 GB de RAM y había otro emulador abierto. Por petición del autor se subió a **4 GB de RAM, 4 núcleos y GPU `host`** (`config.ini`, con copia de seguridad `config.ini.bak-sprint12`).
+4. `FontVariation` sigue marcada como experimental en Compose: se añadió `@OptIn(ExperimentalTextApi::class)`. Funciona desde API 26.
+5. La primera compilación falló al guardar la caché de configuración de Gradle (`JdkImageInput`). Se compiló con `--no-configuration-cache`; el código no tenía nada que ver.
+
+### Cómo explicarlo en la defensa
+- **"¿Por qué un `CompositionLocal` para los colores de estado?"** `MaterialTheme.colorScheme` no tiene "ok/lento/caído". Con `staticCompositionLocalOf` el tema da una versión clara o una oscura, y los componentes la leen igual que `MaterialTheme`. Antes eran constantes y en modo oscuro no cambiaban.
+- **"¿De dónde salen los gráficos?"** De `Canvas` (`drawArc`, `drawRoundRect`, `Path` con `cubicTo`), y los datos vienen del ViewModel. La pantalla no calcula nada: `PanelUiState` trae `uptimeMedio` y `tiemposMs`, y `DetalleUiState.Exito` trae `historial` y `resumen`.
+- **"¿Cómo funciona el selector de periodo?"** `cambiarPeriodo` vuelve a consultar `historialDesde(sitioId, ahora - ventana)` y recalcula `ResumenTiempos`. El periodo se guarda en el ViewModel para no perderlo al volver de Editar.
+- **"¿Por qué el `WebView` se crea tarde?"** Por el ANR del problema 1: crear el primer `WebView` bloquea el hilo principal. Se pinta antes la pantalla con un indicador de carga.

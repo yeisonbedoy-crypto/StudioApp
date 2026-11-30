@@ -10,10 +10,10 @@
 | | |
 |---|---|
 | **Fecha** | 2026-11-30 |
-| **Qué se hizo** | Sprint 12 "Rediseño visual" (en curso): investigación de skills de diseño, instalación de **UI/UX Pro Max** en `.claude/skills/`, referencia `ref1` y propuesta de diseño (paleta salvia, rejilla bento, Outfit + Work Sans) documentada en la bitácora |
-| **Rama actual** | `sprint/12-diseno-visual` (sin fusionar todavía) |
-| **Último commit** | `docs: plan del Sprint 12 e instalación de la skill UI/UX Pro Max` |
-| **Emulador** | Pixel 7 API 33 con los 9 dominios reales cargados en su BD (los 5 de ejemplo se borraron solo en ese emulador) |
+| **Qué se hizo** | Sprint 12 "Rediseño visual" completo: skill **UI/UX Pro Max** en `.claude/skills/`, tema salvia claro/oscuro con Outfit + Work Sans, Panel y Detalle con la estructura de `ref2` y datos reales (resumen 2×2, gráfica del historial, media/mín./máx., selector de periodo), pantalla **Vista previa del hero** (WebView) y solo dominios propios |
+| **Rama actual** | `main`, sincronizada con `origin` (Sprint 12 fusionado con `--no-ff`) |
+| **Último commit** | `merge: Sprint 12 · rediseño visual` |
+| **Emulador** | Pixel 7 API 33, ahora con **4 GB de RAM, 4 núcleos y GPU host**. Su BD tiene los **6 dominios propios** (yeistudio.com, emekicafes.com, dragocafe.es, keyroncerrajeros.es, cerrajeroeficaz24h.com, renovaexp.org) |
 
 ---
 
@@ -21,12 +21,13 @@
 
 | Indicador | Valor |
 |---|---|
-| Sprints terminados | 0–11 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`) |
+| Sprints terminados | 0–12 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`) |
 | Base de datos | Room **versión 2**: `sitios` + `comprobaciones` (1-N, CASCADE). Esquemas en `app/schemas/` |
-| Tests unitarios | ✅ 34/34 |
-| Tests instrumentados | ✅ 12/12 en API 33 · ⚠️ en API 26 solo están pasados los 7 de `SitioDaoTest` (Sprint 9) |
+| Tests unitarios | ✅ 40/40 |
+| Tests instrumentados | ✅ 13/13 en API 33 · ⚠️ en API 26 solo están pasados los 7 de `SitioDaoTest` (Sprint 9) |
 | Lint | ✅ 0 errores (avisos de versiones nuevas: decisión de no actualizar) |
-| Documentación | README, BITACORA (sprints 0–11), ARQUITECTURA, AI_LOG, CONTEXTO_PROYECTO al día |
+| Documentación | README, BITACORA (sprints 0–12), ARQUITECTURA, AI_LOG al día |
+| Diseño | Skill UI/UX Pro Max (`python .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --stack jetpack-compose`); referencias en `docs/capturas/referencias/` |
 | Repo | https://github.com/yeisonbedoy-crypto/StudioApp |
 
 **Qué es real en la app y qué no:**
@@ -44,8 +45,8 @@
 
 ## Próximos pasos (por orden)
 
-0. **Sprint 12 · Rediseño visual:** Yeison aprueba la propuesta de diseño (BITACORA → Sprint 12) y se implementa según su plan de commits. Para consultar la skill: `python .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --stack jetpack-compose`.
-1. **Pasar los tests instrumentados nuevos en API 26** (`ComprobacionDaoTest` + `MigracionTest`) y añadir la captura a la bitácora. Así la tabla de pruebas queda completa en los 2 AVD. *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
+0. **Yeison revisa el rediseño** en el emulador (Panel, Detalle, Vista previa, modo oscuro) y dice qué ajustar. Ideas posibles: barras del resumen en escala relativa, un `PullToRefresh`, animación de entrada de las fichas.
+1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest` con 5 tests y `MigracionTest`) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
 2. **Decisiones pendientes de Yeison:**
    - [ ] ¿Añadir la **BottomBar** "Sitios · Avisos · Ajustes" de la maqueta HTML? Ahora solo hay Drawer, justificado en el README.
    - [ ] ¿Mover el proyecto a una **ruta sin tildes ni `º`** (p. ej. `E:\PGL\StudioApp`)? Arreglaría los tests unitarios dentro de Android Studio.
@@ -57,7 +58,8 @@
 - Comprobación automática cada X minutos con **WorkManager** + notificación si un sitio cae (abriría el mockup 03, permiso de notificaciones).
 - Caducidad del dominio por **RDAP** (no sirve para `.es`).
 - Último deploy desde la **API de Vercel** (necesita token guardado cifrado).
-- Gráfica del historial en el Detalle (los datos ya están en `comprobaciones`).
+- ~~Gráfica del historial en el Detalle~~ ✅ hecha en el Sprint 12.
+- Miniatura del hero en el Panel guardando una captura del WebView en disco (evitaría cargar la web cada vez).
 
 ---
 
@@ -81,7 +83,9 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 **Trucos y avisos conocidos:**
 - **Tests unitarios:** fallan en esta ruta (`ClassNotFoundException`) por `º`/`ó`. Hay que ejecutarlos en una copia del proyecto en una ruta ASCII, o mover el proyecto (decisión pendiente).
 - **API 26:** `connectedDebugAndroidTest` da `INSTALL_FAILED_ALREADY_EXISTS` si la app está instalada → `adb uninstall com.yeison.studioapp` antes. No ejecutar `installDebug` y los tests a la vez.
-- **`connectedDebugAndroidTest` desinstala la app al terminar**, así que se pierden los datos del emulador (incluidos los dominios reales). Para recargarlos: alta desde el formulario, o el SQL de abajo.
+- **`connectedDebugAndroidTest` puede desinstalar la app al terminar** y entonces se pierden los datos del emulador. En el Sprint 12 se conservaron, pero conviene comprobarlo. Para recargarlos: alta desde el formulario, o el SQL de abajo. Con dos emuladores abiertos, exportar antes `ANDROID_SERIAL=emulator-5556` para que Gradle y adb solo usen el API 33.
+- **El primer `WebView` tarda en crearse** (inicializa Chromium). Por eso la Vista previa lo crea después del primer frame; no poner `WebView` dentro de listas ni del Detalle.
+- **Si el emulador va lento:** la RAM y los núcleos están en `%USERPROFILE%\.android\avd\Pixel_API33.avd\config.ini` (`hw.ramSize`, `hw.cpu.ncore`). La copia anterior está en `config.ini.bak-sprint12`. Cerrar los AVD de API 37 si están abiertos.
 - **Ver la BD del emulador:** `adb shell "run-as com.yeison.studioapp sqlite3 databases/studioapp.db 'SELECT * FROM sitios;'"` (en Git Bash anteponer `MSYS_NO_PATHCONV=1`).
 - **Recargar los proyectos reales en el emulador (desde el Sprint 12, solo dominios propios `.com`/`.es`/`.org`; sin `*.vercel.app`):** guardar esto como `reales.sql`, cerrar la app (`adb shell am force-stop com.yeison.studioapp`), `adb push reales.sql /data/local/tmp/` y `adb shell "run-as com.yeison.studioapp sh -c 'sqlite3 databases/studioapp.db < /data/local/tmp/reales.sql'"`:
   ```sql
@@ -103,4 +107,4 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 |---|---|---|
 | 2026-11-28 | Análisis de PDFs, documento maestro, Sprints 0–10 | App completa del MVP, README de entrega, pruebas en 2 AVD |
 | 2026-11-28 | Sprint 11 · Datos reales | SSL y uptime reales, migración 1→2, DNS resuelto, prueba con proyectos reales, este archivo |
-| 2026-11-30 | Sprint 12 · Rediseño visual (plan) | Skill UI/UX Pro Max elegida e instalada, propuesta de diseño a partir de `ref1` |
+| 2026-11-30 | Sprint 12 · Rediseño visual | Skill UI/UX Pro Max, tema salvia, Panel y Detalle según `ref2`, Vista previa del hero, solo dominios propios, emulador a 4 GB |
