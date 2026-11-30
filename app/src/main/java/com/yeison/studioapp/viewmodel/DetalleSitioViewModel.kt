@@ -113,6 +113,11 @@ class DetalleSitioViewModel(
             _uiState.value = actual.copy(comprobando = true)
             val resultado = withContext(ioDispatcher) { comprobador.comprobar(actual.sitio.url) }
             val actualizado = repository.registrarComprobacion(actual.sitio.id, resultado)
+            // Sprint 13: después de medir, analiza la salud web (no afecta a los ms ya guardados).
+            if (actualizado != null) {
+                withContext(ioDispatcher) { comprobador.analizar(actual.sitio.url) }
+                    ?.let { repository.guardarAnalisis(actualizado.id, it) }
+            }
             _uiState.value =
                 if (actualizado != null) {
                     exito(actualizado, actual.periodo)

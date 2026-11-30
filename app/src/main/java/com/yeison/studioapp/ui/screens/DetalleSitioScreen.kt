@@ -60,6 +60,7 @@ import com.yeison.studioapp.ui.components.BotonCircular
 import com.yeison.studioapp.ui.components.GraficaArea
 import com.yeison.studioapp.ui.components.MetricaCard
 import com.yeison.studioapp.ui.components.PuntoEstado
+import com.yeison.studioapp.ui.components.SaludWebCard
 import com.yeison.studioapp.ui.components.colorEstado
 import com.yeison.studioapp.ui.components.fondoEstado
 import com.yeison.studioapp.ui.components.textoEstado
@@ -172,6 +173,7 @@ private fun ContenidoDetalle(
             }
         }
         TarjetaVistaPrevia(onVistaPrevia)
+        SaludWebCard(estado.analisis)   // Sprint 13
         RejillaMetricas(sitio, estado.comprobaciones)
         AvisoDatos(sitio, hayConexion)
         Informacion(sitio)

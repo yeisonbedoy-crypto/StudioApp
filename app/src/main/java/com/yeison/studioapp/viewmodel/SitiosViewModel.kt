@@ -173,9 +173,17 @@ class SitiosViewModel(
             comprobando.value = true
             try {
                 val aComprobar = repository.sitios.first().filter { it.monitorizado }
+                // Fase 1: medir todos a la vez. El semáforo y los ms se actualizan en cuanto termina.
                 coroutineScope {
                     aComprobar.map { sitio ->
                         async { repository.registrarComprobacion(sitio.id, comprobador.comprobar(sitio.url)) }
+                    }.awaitAll()
+                }
+                // Fase 2 (Sprint 13): analizar la salud web cuando ya no se mide nada, para que la
+                // descarga de los HTML no infle los ms de otros sitios.
+                coroutineScope {
+                    aComprobar.map { sitio ->
+                        async { comprobador.analizar(sitio.url)?.let { repository.guardarAnalisis(sitio.id, it) } }
                     }.awaitAll()
                 }
             } finally {

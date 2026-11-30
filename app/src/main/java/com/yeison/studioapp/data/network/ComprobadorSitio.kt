@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.net.URL
 import java.security.cert.X509Certificate
 import java.time.ZoneOffset
@@ -19,13 +21,11 @@ import javax.net.ssl.HttpsURLConnection
  * @property tiempoMs tiempo de respuesta; null si no respondió.
  * @property sslCaducaEpochDay caducidad del certificado leída en la propia petición (Sprint 11);
  *           null si el sitio es http:// o no se pudo leer.
- * @property analisis salud web de la página (Sprint 13); null si no respondió o no se pudo analizar.
  */
 data class ResultadoComprobacion(
     val estado: EstadoSitio,
     val tiempoMs: Int?,
-    val sslCaducaEpochDay: Long? = null,
-    val analisis: AnalisisEntity? = null
+    val sslCaducaEpochDay: Long? = null
 )
 
 /**
@@ -33,7 +33,15 @@ data class ResultadoComprobacion(
  * (los tests no deben depender de internet).
  */
 fun interface ComprobadorSitio {
+    /** Mide si el sitio responde y cuánto tarda (estado, ms y caducidad SSL). */
     suspend fun comprobar(url: String): ResultadoComprobacion
+
+    /**
+     * Sprint 13: analiza la salud web de la página (tecnología, SEO, seguridad, accesibilidad).
+     * Va aparte de [comprobar] para no mezclar nuestro propio tráfico con la medición de los ms.
+     * Null si no se pudo analizar. Por defecto no analiza (los dobles de prueba antiguos no lo necesitan).
+     */
+    suspend fun analizar(url: String): AnalisisEntity? = null
 }
 
 /**
@@ -41,10 +49,10 @@ fun interface ComprobadorSitio {
  *
  * - Es "main-safe": hace la petición dentro de withContext(Dispatchers.IO). Si se hiciera en el hilo
  *   principal, Android lanzaría NetworkOnMainThreadException.
- * - Mide el tiempo hasta recibir el código de respuesta (igual que antes del Sprint 13).
- * - Sprint 13: después lee las cabeceras y el HTML (máx. 1,5 MB) para el análisis de salud web,
- *   y hace tres peticiones pequeñas: robots.txt, sitemap.xml y la versión http://. Si alguna falla,
- *   ese dato queda "sin comprobar" (null) y el estado del sitio no cambia.
+ * - [comprobar] solo mide el tiempo hasta recibir el código de respuesta; no descarga la página.
+ * - Sprint 13, [analizar]: GET aparte que lee las cabeceras y el HTML (máx. 1,5 MB), más tres peticiones
+ *   pequeñas: robots.txt, el sitemap y un HEAD a la versión http://. Si alguna falla, ese dato queda
+ *   "sin comprobar" (null).
  * - Necesita el permiso INTERNET (declarado en el Manifest desde el Sprint 0).
  */
 class HttpComprobadorSitio(
@@ -64,10 +72,7 @@ class HttpComprobadorSitio(
             }
             val codigo = conexion.responseCode
             val ms = ((System.nanoTime() - inicio) / 1_000_000).toInt()
-            clasificar(codigo, ms).copy(
-                sslCaducaEpochDay = leerCaducidadSsl(conexion),
-                analisis = if (codigo in 200..299) analizar(conexion) else null
-            )
+            clasificar(codigo, ms).copy(sslCaducaEpochDay = leerCaducidadSsl(conexion))
         } catch (e: IOException) {
             // No resuelve el dominio, no conecta o se agota el tiempo: el sitio no responde.
             ResultadoComprobacion(EstadoSitio.CAIDO, null)
@@ -94,19 +99,36 @@ class HttpComprobadorSitio(
     }
 
     /**
-     * Sprint 13: analiza la página ya abierta y completa los datos que necesitan otra petición.
-     * Cualquier fallo aquí devuelve null: el análisis es un extra y nunca debe marcar el sitio como caído.
+     * Sprint 13: descarga la página y la analiza. Cualquier fallo devuelve null: el análisis es un extra
+     * y nunca debe marcar el sitio como caído.
      */
-    private fun analizar(conexion: HttpURLConnection): AnalisisEntity? = try {
+    override suspend fun analizar(url: String): AnalisisEntity? = withContext(Dispatchers.IO) {
+        var conexion: HttpURLConnection? = null
+        try {
+            conexion = abrir(url).apply { connectTimeout = timeoutMs; readTimeout = timeoutMs }
+            if (conexion.responseCode in 200..299) analizarPagina(conexion) else null
+        } catch (e: Exception) {
+            null
+        } finally {
+            conexion?.disconnect()
+        }
+    }
+
+    private fun analizarPagina(conexion: HttpURLConnection): AnalisisEntity? = try {
         val html = leerTexto(conexion, MAX_HTML)
         // URL final tras las redirecciones (p. ej. yeistudio.com → www.yeistudio.com).
         val final = conexion.url
         val origen = "${final.protocol}://${final.authority}"
         // HttpURLConnection guarda la línea de estado ("HTTP/1.1 200 OK") con clave null: se descarta.
         val cabeceras = buildMap { conexion.headerFields.forEach { (k: String?, v) -> if (k != null) put(k, v) } }
+        val robots = pedir("$origen/robots.txt")
+        val robotsValido = robots?.let { (c, cuerpo) -> AnalizadorWeb.esRobotsValido(c, cuerpo) }
+        // Si robots.txt anuncia el sitemap (p. ej. sitemap-index.xml en Astro) se usa esa URL.
+        val urlSitemap = robots?.takeIf { robotsValido == true }?.second?.let(AnalizadorWeb::sitemapDeRobots)
+            ?: "$origen/sitemap.xml"
         AnalizadorWeb.analizar(cabeceras, html).copy(
-            tieneRobots = pedir("$origen/robots.txt")?.let { (c, cuerpo) -> AnalizadorWeb.esRobotsValido(c, cuerpo) },
-            tieneSitemap = pedir("$origen/sitemap.xml")?.let { (c, cuerpo) -> AnalizadorWeb.esSitemapValido(c, cuerpo) },
+            tieneRobots = robotsValido,
+            tieneSitemap = pedir(urlSitemap)?.let { (c, cuerpo) -> AnalizadorWeb.esSitemapValido(c, cuerpo) },
             redirigeHttps = comprobarRedireccionHttps(final.host)
         )
     } catch (e: Exception) {
@@ -127,20 +149,32 @@ class HttpComprobadorSitio(
         }
     }
 
-    /** Pide http://host/ SIN seguir redirecciones para ver si el servidor manda a https. */
-    private fun comprobarRedireccionHttps(host: String): Boolean? {
-        var c: HttpURLConnection? = null
-        return try {
-            c = abrir("http://$host/", seguirRedirecciones = false)
-            AnalizadorWeb.redirigeAHttps(c.responseCode, c.getHeaderField("Location"))
-        } catch (e: Exception) {
-            null
-        } finally {
-            c?.disconnect()
+    /**
+     * ¿http://host/ redirige a https://? Se pregunta con un `HEAD` por un Socket al puerto 80.
+     *
+     * Por qué un Socket: desde Android 9, HttpURLConnection bloquea el tráfico sin cifrar
+     * ("cleartext") y daría siempre error. Permitirlo en toda la app (network security config)
+     * rebajaría la seguridad de todas sus conexiones solo para esta comprobación. El Socket envía
+     * una única línea HEAD, sin datos del usuario, y solo lee el código y la cabecera Location.
+     */
+    private fun comprobarRedireccionHttps(host: String): Boolean? = try {
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress(host, 80), TIMEOUT_EXTRA_MS)
+            socket.soTimeout = TIMEOUT_EXTRA_MS
+            socket.getOutputStream().apply {
+                write("HEAD / HTTP/1.1\r\nHost: $host\r\nUser-Agent: StudioApp-Monitor/1.0\r\nConnection: close\r\n\r\n".toByteArray())
+                flush()
+            }
+            val cabecera = socket.getInputStream().bufferedReader().readText().take(8_192)
+            AnalizadorWeb.leerRespuestaCruda(cabecera)?.let { (codigo, location) ->
+                AnalizadorWeb.redirigeAHttps(codigo, location)
+            }
         }
+    } catch (e: Exception) {
+        null
     }
 
-    private fun abrir(url: String, seguirRedirecciones: Boolean): HttpURLConnection =
+    private fun abrir(url: String, seguirRedirecciones: Boolean = true): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = TIMEOUT_EXTRA_MS
             readTimeout = TIMEOUT_EXTRA_MS

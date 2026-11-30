@@ -207,4 +207,54 @@ proyectos</string>
     <string name="vista_error">No se pudo cargar la web. Comprueba la conexión o la dirección.</string>
     <string name="btn_abrir_navegador">Abrir en el navegador</string>
     <string name="vista_tarjeta">Ver el hero de la web tal como lo ve un visitante</string>
+
+    <!-- Sprint 13 · Salud web -->
+    <string name="salud_titulo">Salud web</string>
+    <string name="salud_sin_analizar">Aún sin analizar. Pulsa «Reintentar comprobación» para revisar el SEO, la seguridad y la accesibilidad de la web.</string>
+    <string name="salud_sobre_100">de 100</string>
+    <string name="cd_salud">Salud web: %1$d de 100</string>
+    <string name="salud_tecnologia">Tecnología</string>
+    <string name="salud_hosting">Alojada en %1$s</string>
+    <string name="salud_sin_tecnologia">No se reconoce el stack en el HTML.</string>
+    <plurals name="salud_por_mejorar">
+        <item quantity="one">Por mejorar (%d)</item>
+        <item quantity="many">Por mejorar (%d)</item>
+        <item quantity="other">Por mejorar (%d)</item>
+    </plurals>
+    <string name="salud_sin_problemas">Sin problemas detectados</string>
+    <string name="salud_analizado">Analizado: %1$s</string>
+    <string name="salud_limite">Revisión del HTML que envía el servidor; no sustituye a una auditoría completa.</string>
+    <string name="bloque_seo">SEO</string>
+    <string name="bloque_seguridad">Seguridad</string>
+    <string name="bloque_accesibilidad">Accesibilidad</string>
+    <string name="problema_sin_titulo">Falta el título de la página (&lt;title&gt;)</string>
+    <plurals name="problema_titulo_largo">
+        <item quantity="one">El título tiene %1$d carácter: Google corta a partir de %2$d</item>
+        <item quantity="many">El título tiene %1$d caracteres: Google corta a partir de %2$d</item>
+        <item quantity="other">El título tiene %1$d caracteres: Google corta a partir de %2$d</item>
+    </plurals>
+    <string name="problema_sin_descripcion">Falta la meta descripción (el texto bajo el título en Google)</string>
+    <string name="problema_sin_og_imagen">Falta la imagen para redes sociales (og:image)</string>
+    <string name="problema_sin_schema">Sin datos estructurados (schema.org)</string>
+    <string name="problema_sin_robots">No hay robots.txt</string>
+    <string name="problema_sin_sitemap">No hay sitemap.xml</string>
+    <plurals name="problema_faltan_cabeceras">
+        <item quantity="one">Falta %d de las 6 cabeceras de seguridad</item>
+        <item quantity="many">Faltan %d de las 6 cabeceras de seguridad</item>
+        <item quantity="other">Faltan %d de las 6 cabeceras de seguridad</item>
+    </plurals>
+    <string name="problema_sin_redireccion_https">http:// no redirige a https://</string>
+    <string name="problema_sin_idioma">No declara el idioma de la página (lang)</string>
+    <string name="problema_sin_viewport">Falta la etiqueta viewport para móviles</string>
+    <plurals name="problema_imagenes_sin_alt">
+        <item quantity="one">%d imagen sin texto alternativo (alt)</item>
+        <item quantity="many">%d imágenes sin texto alternativo (alt)</item>
+        <item quantity="other">%d imágenes sin texto alternativo (alt)</item>
+    </plurals>
+    <string name="ficha_salud">Salud web media</string>
+    <plurals name="ficha_salud_avisos">
+        <item quantity="one">/100 · %d aviso</item>
+        <item quantity="many">/100 · %d avisos</item>
+        <item quantity="other">/100 · %d avisos</item>
+    </plurals>
 </resources>

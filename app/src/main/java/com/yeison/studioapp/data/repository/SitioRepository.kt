@@ -105,11 +105,22 @@ class SitioRepository(
                 uptime30d = uptime ?: actual.uptime30d
             )
             sitioDao.actualizar(nuevo)
-            // Sprint 13: el análisis va en la misma transacción. Si no se pudo analizar, se conserva el anterior.
-            resultado.analisis?.let { analisisDao.guardar(it.copy(sitioId = id, momento = ahora)) }
             actualizado = nuevo
         }
         return actualizado
+    }
+
+    /**
+     * Sprint 13: guarda el último análisis de salud web del sitio (sustituye al anterior, relación 1-1).
+     * Se relee el sitio en la misma transacción: si se borró mientras se analizaba, no se guarda nada
+     * (la clave foránea lo impediría igualmente).
+     */
+    suspend fun guardarAnalisis(id: Int, analisis: AnalisisEntity, ahora: Long = System.currentTimeMillis()) {
+        transaccion {
+            if (sitioDao.obtenerPorId(id) != null) {
+                analisisDao.guardar(analisis.copy(sitioId = id, momento = ahora))
+            }
+        }
     }
 
     companion object {

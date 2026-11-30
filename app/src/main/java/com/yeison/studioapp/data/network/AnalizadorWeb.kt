@@ -38,7 +38,8 @@ object AnalizadorWeb {
         Regex("""<script[^>]+type="module"[^>]+src="[^"]*/assets/index-[\w-]+\.js""") to "Vite",
         Regex("""data-reactroot|react-dom|/_next/|__NEXT_DATA__|unpkg\.com/react@""") to "React",
         Regex("""data-v-[0-9a-f]{6,}|vue(\.runtime)?(\.global)?(\.prod)?\.js""") to "Vue",
-        Regex("""--tw-|tailwindcss""") to "Tailwind CSS",
+        // Tailwind deja variables "--tw-" en el CSS en línea o se enlaza como "…/tailwind.css".
+        Regex("""--tw-|tailwindcss|/?tailwind[\w.-]*\.css""") to "Tailwind CSS",
         Regex("""bootstrap(\.min)?\.(css|js)""") to "Bootstrap",
         Regex("""jquery(-[\d.]+)?(\.min)?\.js""") to "jQuery",
         Regex("""fonts\.googleapis\.com""") to "Google Fonts"
@@ -101,6 +102,23 @@ object AnalizadorWeb {
     /** `sitemap.xml` válido: XML con `<urlset>` o `<sitemapindex>` (las SPA devuelven su HTML para todo). */
     fun esSitemapValido(codigo: Int, cuerpo: String): Boolean =
         codigo == 200 && Regex("""<(urlset|sitemapindex)\b""", OPCIONES).containsMatchIn(cuerpo)
+
+    /**
+     * URL del sitemap declarada en robots.txt ("Sitemap: https://…"). Astro, por ejemplo, publica
+     * sitemap-index.xml y no sitemap.xml; si robots.txt lo anuncia, se comprueba ese.
+     */
+    fun sitemapDeRobots(robots: String): String? =
+        Regex("""(?im)^\s*sitemap\s*:\s*(\S+)""").find(robots)?.groupValues?.get(1)
+
+    /**
+     * Lee el código y la cabecera Location de una respuesta HTTP en texto plano
+     * ("HTTP/1.1 308 Permanent Redirect\r\nLocation: https://…"). Null si no es una respuesta HTTP.
+     */
+    fun leerRespuestaCruda(texto: String): Pair<Int, String?>? {
+        val codigo = Regex("""^HTTP/[\d.]+\s+(\d{3})""").find(texto)?.groupValues?.get(1)?.toInt() ?: return null
+        val location = Regex("""(?im)^location\s*:\s*(\S+)""").find(texto)?.groupValues?.get(1)
+        return codigo to location
+    }
 
     /** http:// redirige a https:// si responde 301/302/307/308 con un Location https. */
     fun redirigeAHttps(codigo: Int, location: String?): Boolean =

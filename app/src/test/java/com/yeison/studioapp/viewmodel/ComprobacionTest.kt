@@ -189,23 +189,39 @@ class ComprobacionTest {
     // ---------- Sprint 13: salud web ----------
 
     @Test
-    fun registrarComprobacion_guardaElAnalisisYSeSustituye() = runTest {
+    fun guardarAnalisis_poneIdYHoraYSeSustituye() = runTest {
         val primero = AnalisisEntity(titulo = "Antes", tecnologias = "Astro")
-        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 90, analisis = primero), ahora = 10L)
-        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 95, analisis = primero.copy(titulo = "Después")), ahora = 20L)
+        repo.guardarAnalisis(1, primero, ahora = 10L)
+        repo.guardarAnalisis(1, primero.copy(titulo = "Después"), ahora = 20L)
 
         val guardado = repo.obtenerAnalisis(1)!!
         assertEquals(1, guardado.sitioId)          // el repositorio pone el id del sitio
-        assertEquals(20L, guardado.momento)        // y la hora de la comprobación
+        assertEquals(20L, guardado.momento)        // y la hora del análisis
         assertEquals("Después", guardado.titulo)
-        assertEquals(1, analisis.porSitio.value.size)
+        assertEquals(1, analisis.porSitio.value.size)   // 1-1: no se acumulan
     }
 
     @Test
-    fun registrarComprobacion_sinAnalisis_conservaElAnterior() = runTest {
-        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 90, analisis = AnalisisEntity(titulo = "Uno")))
-        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.CAIDO, null))   // caído: no hay HTML
-        assertEquals("Uno", repo.obtenerAnalisis(1)!!.titulo)
+    fun guardarAnalisis_deUnSitioBorrado_noGuardaNada() = runTest {
+        repo.borrar(repo.obtenerPorId(1)!!)
+        repo.guardarAnalisis(1, AnalisisEntity(titulo = "Huérfano"))
+        assertNull(repo.obtenerAnalisis(1))
+    }
+
+    @Test
+    fun comprobarTodos_primeroMideTodosYDespuesAnaliza() = runTest {
+        comprobador.analisis["https://uno.com"] = AnalisisEntity(hosting = "Vercel")
+        val vm = SitiosViewModel(repo, comprobador, red)
+        backgroundScope.launch(mainRule.dispatcher) { vm.uiState.collect {} }
+
+        vm.comprobarTodos()
+
+        // Las dos mediciones van antes que cualquier análisis: el análisis no infla los ms.
+        val ultimaMedicion = comprobador.orden.indexOfLast { it.startsWith("comprobar:") }
+        val primerAnalisis = comprobador.orden.indexOfFirst { it.startsWith("analizar:") }
+        assertTrue(ultimaMedicion < primerAnalisis)
+        assertEquals("Vercel", repo.obtenerAnalisis(1)!!.hosting)
+        assertNull(repo.obtenerAnalisis(2))            // dos.com no devolvió análisis
     }
 
     @Test

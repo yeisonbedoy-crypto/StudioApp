@@ -158,4 +158,25 @@ class SaludWebTest {
         assertEquals(5, SaludWeb.puntosAlt(10, 5))
         assertEquals(0, SaludWeb.puntosAlt(3, 3))
     }
+
+    @Test
+    fun tailwindEnlazadoComoArchivo_seDetecta() {
+        // keyroncerrajeros.es y cerrajeroeficaz24h.com lo enlazan así (encontrado en la verificación real).
+        assertEquals(listOf("Tailwind CSS"), AnalizadorWeb.detectarTecnologias("""<link rel="stylesheet" href="./dist/tailwind.css"/>"""))
+    }
+
+    @Test
+    fun sitemapDeRobots_yRespuestaCruda() {
+        assertEquals(
+            "https://emekicafes.com/sitemap-index.xml",
+            AnalizadorWeb.sitemapDeRobots("User-agent: *\nAllow: /\n\nSitemap: https://emekicafes.com/sitemap-index.xml")
+        )
+        assertNull(AnalizadorWeb.sitemapDeRobots("User-agent: *"))
+        assertEquals(
+            308 to "https://www.yeistudio.com/",
+            AnalizadorWeb.leerRespuestaCruda("HTTP/1.1 308 Permanent Redirect\r\nLocation: https://www.yeistudio.com/\r\n\r\n")
+        )
+        assertNull(AnalizadorWeb.leerRespuestaCruda("SSH-2.0-OpenSSH"))
+    }
 }
+

@@ -1,5 +1,6 @@
 package com.yeison.studioapp.viewmodel
 
+import com.yeison.studioapp.data.local.AnalisisEntity
 import com.yeison.studioapp.data.local.EstadoSitio
 import com.yeison.studioapp.data.network.ComprobadorSitio
 import com.yeison.studioapp.data.network.Conectividad
@@ -21,8 +22,18 @@ class FakeComprobador : ComprobadorSitio {
     val resultados = mutableMapOf<String, ResultadoComprobacion>()
     val comprobadas = mutableListOf<String>()
 
+    /** Sprint 13: análisis por URL y orden en que se pidieron las operaciones ("comprobar:url", "analizar:url"). */
+    val analisis = mutableMapOf<String, AnalisisEntity>()
+    val orden = mutableListOf<String>()
+
     override suspend fun comprobar(url: String): ResultadoComprobacion {
         comprobadas += url
+        orden += "comprobar:$url"
         return resultados[url] ?: ResultadoComprobacion(EstadoSitio.OK, 100)
+    }
+
+    override suspend fun analizar(url: String): AnalisisEntity? {
+        orden += "analizar:$url"
+        return analisis[url]
     }
 }
