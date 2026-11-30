@@ -1089,3 +1089,8 @@ Hasta ahora StudioApp responde a **"¿mi web está viva?"**: estado, ms, SSL y u
 - **"¿Cómo sabe la app con qué está hecha una web?"** Por huellas: rutas y variables que deja cada framework en el HTML (`/_next/`, `/_astro/`, `--tw-`…) y cabeceras del servidor (`x-vercel-id`, `cf-ray`). El lenguaje del servidor no se ve desde fuera; el framework, sí.
 - **"¿Por qué un Socket para http://?"** Por la política de *cleartext* de Android (problema 1): la alternativa era desactivar una protección para toda la app.
 - **"¿Qué pasa si una web tarda o falla en el análisis?"** Cada dato no comprobado queda en `null`, no puntúa ni cuenta como problema, y el estado del sitio no cambia: el análisis va después de medir y por separado.
+
+### Cierre de la sesión del 30/11
+- Al terminar, la unidad externa `E:` (donde está el proyecto) se desconectó y el emulador se cerró. Mientras tanto no se pudo abrir el repositorio.
+- Tras reconectarla se comprobó con `git status` y `git fetch`: árbol limpio y `main` igual que `origin/main` (`fd2f62b`). No se perdió ningún cambio, porque el Sprint 13 ya estaba fusionado y subido.
+- **Lección:** subir (*push*) al cerrar cada sprint protege el trabajo frente a fallos del disco externo. Se añade el aviso a la chuleta de `ESTADO.md`.

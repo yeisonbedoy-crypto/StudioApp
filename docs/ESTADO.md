@@ -13,7 +13,8 @@
 | **Qué se hizo** | Sprints 12 y 13 completos. **Sprint 13 "Salud web":** en cada comprobación la app analiza la tecnología, el SEO, la seguridad y la accesibilidad de cada web (tabla `analisis` 1-1, migración 2→3), con una nota de 0 a 100 y la lista de problemas en el Detalle, y la media en el Panel. Antes: arreglo de la Vista previa (WebView `MATCH_PARENT`) y el rediseño del Sprint 12 |
 | **Rama actual** | `main`, sincronizada con `origin` (Sprint 13 fusionado con `--no-ff`) |
 | **Último commit** | `merge: Sprint 13 · salud web` |
-| **Emulador** | Pixel 7 API 33, ahora con **4 GB de RAM, 4 núcleos y GPU host**. Su BD tiene los **6 dominios propios** (yeistudio.com, emekicafes.com, dragocafe.es, keyroncerrajeros.es, cerrajeroeficaz24h.com, renovaexp.org). **BD en versión 3**, ya migrada, con el análisis de las 6 webs |
+| **Emulador** | Pixel 7 API 33, ahora con **4 GB de RAM, 4 núcleos y GPU host**. Su BD tiene los **6 dominios propios** (yeistudio.com, emekicafes.com, dragocafe.es, keyroncerrajeros.es, cerrajeroeficaz24h.com, renovaexp.org). **BD en versión 3**, ya migrada, con el análisis de las 6 webs. **Quedó cerrado** al terminar la sesión: arrancarlo con la chuleta |
+| **Cierre** | Al cerrar, la unidad externa `E:` se desconectó un momento. Tras reconectarla se comprobó con `git status` y `git fetch`: árbol limpio, `main` igual que `origin/main` (`fd2f62b`). **No se perdió nada** |
 
 ---
 
@@ -102,6 +103,7 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
   ('cerrajeroeficaz24h.com','https://cerrajeroeficaz24h.com','Cerrajero Eficaz 24h','DESCONOCIDO','',1,0),
   ('renovaexp.org','https://renovaexp.org','RenovaExp','DESCONOCIDO','',1,0);
   ```
+- **El proyecto está en una unidad externa (`E:`).** Si se desconecta, la terminal y las herramientas no pueden abrir el proyecto, y el emulador puede cerrarse. Al reconectarla: `git status` + `git fetch` para comprobar que no hay cambios sin subir antes de seguir. Por eso conviene hacer *push* al final de cada sprint, como hasta ahora.
 - **Cambiar el esquema de la BD** = subir `version` en `AppDatabase` + nueva `Migration` + test en `MigracionTest`. Nunca `fallbackToDestructiveMigration`.
 
 ---
@@ -115,3 +117,4 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 | 2026-11-30 | Sprint 12 · Rediseño visual | Skill UI/UX Pro Max, tema salvia, Panel y Detalle según `ref2`, Vista previa del hero, solo dominios propios, emulador a 4 GB |
 | 2026-11-30 | Sprint 13 · Salud web | Tabla `analisis` 1-1 + migración 2→3, analizador y puntuación, tarjeta y ficha; notas reales 25–100 |
 | 2026-11-30 | Arreglo de la Vista previa | dragocafe en blanco y yeistudio/emekicafes sin hero: causa `WRAP_CONTENT` del WebView, arreglado con `MATCH_PARENT` |
+| 2026-11-30 | Cierre de sesión | Desconexión momentánea de la unidad `E:`; repo verificado tras reconectar (limpio y sincronizado), documentado aquí y en la bitácora |
