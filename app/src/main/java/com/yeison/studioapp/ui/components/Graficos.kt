@@ -100,9 +100,9 @@ fun GraficaArea(
     colorLinea: Color,
     colorMarca: Color,
     colorFondoPunto: Color,
-    modifier: Modifier = Modifier.fillMaxWidth().height(160.dp)
+    modifier: Modifier = Modifier
 ) {
-    Canvas(modifier) {
+    Canvas(modifier.fillMaxWidth().height(160.dp)) {
         val puntos = valores.map { it ?: 0 }
         if (puntos.isEmpty()) return@Canvas
         val maximo = (puntos.max() * 1.15f).coerceAtLeast(1f)

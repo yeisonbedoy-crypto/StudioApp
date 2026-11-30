@@ -82,18 +82,3 @@ fun EtiquetaEstado(estado: EstadoSitio) {
             .padding(horizontal = 10.dp, vertical = 4.dp)
     )
 }
-
-/** Chip de resumen con fondo suave ("4 OK", "1 caída", "1 aviso SSL"). */
-@Composable
-fun ChipResumen(texto: String, colorTexto: Color, colorFondo: Color) {
-    Text(
-        text = texto,
-        color = colorTexto,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(colorFondo)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    )
-}

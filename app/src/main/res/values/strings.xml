@@ -10,30 +10,11 @@
     <string name="menu_acerca_de">Acerca de</string>
 
     <!-- Títulos de pantalla -->
-    <string name="titulo_detalle">Detalle del sitio</string>
     <string name="titulo_nuevo_sitio">Nuevo sitio</string>
     <string name="titulo_editar_sitio">Editar sitio</string>
     <string name="titulo_acerca_de">Acerca de</string>
 
     <!-- Panel (mockup 01) -->
-    <string name="panel_sin_comprobar">Sin comprobaciones todavía</string>
-    <string name="panel_actualizado_ahora">Actualizado hace menos de 1 min</string>
-    <plurals name="panel_actualizado_hace">
-        <item quantity="one">Actualizado hace %d min</item>
-        <item quantity="other">Actualizado hace %d min</item>
-        <item quantity="many">Actualizado hace %d min</item>
-    </plurals>
-    <string name="chip_ok">%1$d OK</string>
-    <plurals name="chip_caidas">
-        <item quantity="one">%d caída</item>
-        <item quantity="other">%d caídas</item>
-        <item quantity="many">%d caídas</item>
-    </plurals>
-    <plurals name="chip_avisos">
-        <item quantity="one">%d aviso SSL</item>
-        <item quantity="other">%d avisos SSL</item>
-        <item quantity="many">%d avisos SSL</item>
-    </plurals>
     <string name="label_buscar">Buscar sitio</string>
     <string name="label_solo_caidos">Solo caídos</string>
     <string name="label_monitorizado">Monitorizado</string>
@@ -102,20 +83,10 @@
     <string name="cd_editar">Editar sitio</string>
 
     <!-- Detalle (mockup 02) -->
-    <string name="detalle_sub_ok">Detalle · operativo</string>
-    <string name="detalle_sub_lento">Detalle · respuesta lenta</string>
-    <string name="detalle_sub_caido">Detalle · caída activa</string>
-    <string name="detalle_sub_desconocido">Detalle · sin comprobar</string>
-    <string name="metrica_estado">Estado</string>
     <string name="metrica_uptime">Uptime 30 días</string>
-    <string name="metrica_ultima_respuesta">Última respuesta</string>
     <string name="metrica_ssl">SSL caduca</string>
     <string name="metrica_dominio">Dominio caduca</string>
     <string name="metrica_deploy">Último deploy</string>
-    <string name="valor_ok">Responde</string>
-    <string name="valor_lento">Lenta</string>
-    <string name="valor_caido">Sin respuesta</string>
-    <string name="valor_desconocido">Sin datos</string>
     <string name="valor_uptime">%1$.1f %%</string>
     <plurals name="nota_uptime_comprobaciones">
         <item quantity="one">según %d comprobación</item>
