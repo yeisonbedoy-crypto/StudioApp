@@ -1,0 +1,278 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "4529adfcf61f033402c4be661bd41313",
+    "entities": [
+      {
+        "tableName": "sitios",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `url` TEXT NOT NULL, `cliente` TEXT NOT NULL, `estado` TEXT NOT NULL, `tiempoRespuestaMs` INTEGER, `uptime30d` REAL, `sslCaducaEpochDay` INTEGER, `dominioCaducaEpochDay` INTEGER, `ultimoDeploy` TEXT NOT NULL, `ultimaComprobacion` INTEGER, `monitorizado` INTEGER NOT NULL, `favorito` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "url",
+            "columnName": "url",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cliente",
+            "columnName": "cliente",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tiempoRespuestaMs",
+            "columnName": "tiempoRespuestaMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "uptime30d",
+            "columnName": "uptime30d",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "sslCaducaEpochDay",
+            "columnName": "sslCaducaEpochDay",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "dominioCaducaEpochDay",
+            "columnName": "dominioCaducaEpochDay",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "ultimoDeploy",
+            "columnName": "ultimoDeploy",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ultimaComprobacion",
+            "columnName": "ultimaComprobacion",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "monitorizado",
+            "columnName": "monitorizado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "favorito",
+            "columnName": "favorito",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "comprobaciones",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sitioId` INTEGER NOT NULL, `momento` INTEGER NOT NULL, `estado` TEXT NOT NULL, `tiempoMs` INTEGER, FOREIGN KEY(`sitioId`) REFERENCES `sitios`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sitioId",
+            "columnName": "sitioId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "momento",
+            "columnName": "momento",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tiempoMs",
+            "columnName": "tiempoMs",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_comprobaciones_sitioId",
+            "unique": false,
+            "columnNames": [
+              "sitioId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_comprobaciones_sitioId` ON `${TABLE_NAME}` (`sitioId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sitios",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sitioId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "analisis",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sitioId` INTEGER NOT NULL, `momento` INTEGER NOT NULL, `tecnologias` TEXT NOT NULL, `hosting` TEXT, `titulo` TEXT, `tieneDescripcion` INTEGER NOT NULL, `tieneOgImagen` INTEGER NOT NULL, `tiposSchema` TEXT NOT NULL, `tieneRobots` INTEGER, `tieneSitemap` INTEGER, `cabecerasSeguridad` TEXT NOT NULL, `redirigeHttps` INTEGER, `idioma` TEXT, `tieneViewport` INTEGER NOT NULL, `imagenes` INTEGER NOT NULL, `imagenesSinAlt` INTEGER NOT NULL, PRIMARY KEY(`sitioId`), FOREIGN KEY(`sitioId`) REFERENCES `sitios`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "sitioId",
+            "columnName": "sitioId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "momento",
+            "columnName": "momento",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tecnologias",
+            "columnName": "tecnologias",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hosting",
+            "columnName": "hosting",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titulo",
+            "columnName": "titulo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tieneDescripcion",
+            "columnName": "tieneDescripcion",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tieneOgImagen",
+            "columnName": "tieneOgImagen",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tiposSchema",
+            "columnName": "tiposSchema",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tieneRobots",
+            "columnName": "tieneRobots",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "tieneSitemap",
+            "columnName": "tieneSitemap",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cabecerasSeguridad",
+            "columnName": "cabecerasSeguridad",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "redirigeHttps",
+            "columnName": "redirigeHttps",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "idioma",
+            "columnName": "idioma",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tieneViewport",
+            "columnName": "tieneViewport",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imagenes",
+            "columnName": "imagenes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imagenesSinAlt",
+            "columnName": "imagenesSinAlt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sitioId"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "sitios",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sitioId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4529adfcf61f033402c4be661bd41313')"
+    ]
+  }
+}

@@ -13,14 +13,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * - `entities`: las tablas que contiene: "sitios" y, desde el Sprint 11, "comprobaciones".
  * - `version`: sube cada vez que cambia el esquema y cada salto necesita una migración.
  *   Versión 1 (Sprints 1-10): solo "sitios". Versión 2 (Sprint 11): + "comprobaciones".
+ *   Versión 3 (Sprint 13): + "analisis" (salud web, 1-1 con "sitios").
  * - `exportSchema = true`: el esquema de cada versión se guarda en app/schemas/ (1.json, 2.json)
  *   y se sube a Git; el test de migración los usa para crear la BD antigua.
  *
  * Es abstracta: KSP genera la clase `AppDatabase_Impl` que la implementa.
  */
 @Database(
-    entities = [SitioEntity::class, ComprobacionEntity::class],
-    version = 2,
+    entities = [SitioEntity::class, ComprobacionEntity::class, AnalisisEntity::class],
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -30,6 +31,9 @@ abstract class AppDatabase : RoomDatabase() {
 
     /** Historial de comprobaciones (Sprint 11). */
     abstract fun comprobacionDao(): ComprobacionDao
+
+    /** Último análisis de salud web de cada sitio (Sprint 13). */
+    abstract fun analisisDao(): AnalisisDao
 
     companion object {
         private const val NOMBRE_BD = "studioapp.db"
@@ -62,6 +66,28 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * Migración 2 → 3 (Sprint 13): crea la tabla "analisis" sin tocar "sitios" ni "comprobaciones".
+         * Copia exacta del `createSql` de app/schemas/3.json. No lleva índice aparte: la clave foránea
+         * es también la clave primaria, que ya está indexada.
+         */
+        val MIGRACION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `analisis` (" +
+                        "`sitioId` INTEGER NOT NULL, `momento` INTEGER NOT NULL, " +
+                        "`tecnologias` TEXT NOT NULL, `hosting` TEXT, `titulo` TEXT, " +
+                        "`tieneDescripcion` INTEGER NOT NULL, `tieneOgImagen` INTEGER NOT NULL, " +
+                        "`tiposSchema` TEXT NOT NULL, `tieneRobots` INTEGER, `tieneSitemap` INTEGER, " +
+                        "`cabecerasSeguridad` TEXT NOT NULL, `redirigeHttps` INTEGER, `idioma` TEXT, " +
+                        "`tieneViewport` INTEGER NOT NULL, `imagenes` INTEGER NOT NULL, " +
+                        "`imagenesSinAlt` INTEGER NOT NULL, PRIMARY KEY(`sitioId`), " +
+                        "FOREIGN KEY(`sitioId`) REFERENCES `sitios`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+            }
+        }
+
+        /**
          * Única instancia de la base de datos (patrón Singleton).
          * `@Volatile`: cualquier hilo ve al momento el último valor escrito en esta variable.
          */
@@ -85,7 +111,7 @@ abstract class AppDatabase : RoomDatabase() {
                     NOMBRE_BD
                 )
                     .addCallback(DatosEjemplo)   // precarga los sitios de los mockups la primera vez
-                    .addMigrations(MIGRACION_1_2) // conserva los sitios al actualizar desde la versión 1
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3) // conserva los datos al actualizar desde la 1 o la 2
                     .build()
                     .also { INSTANCE = it }
             }
