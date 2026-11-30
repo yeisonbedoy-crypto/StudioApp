@@ -47,6 +47,7 @@ Tests:
 | **Comprobar ahora** todos los sitios monitorizados (petición HTTP real, en paralelo) | Botón ↻ del Panel |
 | **Detalle**: ms en grande con pastilla de estado, **gráfica del historial** con media/mínimo/máximo y selector **24 h · 7 días · 30 días** (Sprint 12), y métricas de uptime, SSL, dominio y último deploy | Detalle |
 | **Vista previa del hero**: la web real en un `WebView` dentro de un marco de móvil, con "Abrir en el navegador" (Sprint 12) | Detalle → Vista previa |
+| **Salud web** (Sprint 13): nota de 0 a 100 (SEO, seguridad y accesibilidad), stack detectado (framework y hosting) y lista de problemas concretos de cada web | Detalle · ficha "Salud web media" del Panel |
 | **Caducidad del SSL automática:** se lee del certificado del sitio al comprobarlo (Sprint 11) | ↻ y Reintentar |
 | **Uptime real de 30 días** calculado con el historial de comprobaciones, con la nota "según N comprobaciones" (Sprint 11) | Detalle |
 | **Reintentar comprobación** de un sitio | Detalle |
@@ -69,6 +70,7 @@ Tests:
 | **Variante tableta** | 🟡 Parcial | La interfaz se adapta al ancho (rejilla, `weight`, scroll); no hay diseño lista-detalle de dos paneles. |
 | **Barra inferior "Sitios · Avisos · Ajustes"** (maqueta HTML) | 🔄 Sustituida | Se usa `ModalNavigationDrawer` (fase 6), que deja toda la altura para la lista y no se ve en el PNG de Figma. |
 | **Datos reales: SSL y uptime** (mockup 02) | ✅ Sprint 11 | La caducidad SSL sale del certificado y el uptime de una segunda tabla de Room (`comprobaciones`). Probado con los 9 proyectos reales del autor. |
+| **Salud web: tecnología, SEO, seguridad y accesibilidad** | ✅ Sprint 13 | Revisión del HTML y las cabeceras en cada comprobación, sin servicios externos. Fuera de alcance: notas de PageSpeed/Lighthouse (necesitan la API de Google) y el lenguaje del servidor, que no se puede saber desde fuera. |
 | **Diseño visual propio** | ✅ Sprint 12 | La paleta azul de la maqueta UT1 se sustituye por una identidad propia (salvia, Outfit + Work Sans, rejilla 2×2). La información de los mockups se mantiene: semáforo con texto, ms, métricas, avisos y sin conexión. Desde este sprint solo se monitorizan dominios propios (`.com`, `.es`, `.org`). |
 | **Caducidad del dominio y último deploy automáticos** | ⏳ Mejora futura | El dominio necesitaría RDAP (el `.es` no lo ofrece) y el deploy, la API de Vercel/Netlify/GitHub con un token guardado cifrado. Hoy se escriben en el formulario. |
 
@@ -86,6 +88,11 @@ Emuladores planificados en la UT1: **Pixel 4a · API 26** (versión mínima, pan
 
 ### Pantallas añadidas en la UT2
 ![Formulario, Drawer y Acerca de](docs/capturas/comparativas/final_formulario_drawer.png)
+
+### Salud web (Sprint 13)
+En cada comprobación, la app revisa el HTML y las cabeceras de cada web: **tecnología** (framework y hosting), **SEO**, **seguridad** y **accesibilidad**. Muestra una nota de 0 a 100 y la lista de problemas concretos. Con las webs del autor encontró, por ejemplo, que dragocafe.es no tiene título ni descripción, y que emekicafes.com tiene 16 imágenes sin texto alternativo.
+
+![Salud web](docs/capturas/comparativas/sprint13_salud_web.png)
 
 ### Rediseño visual (Sprint 12)
 Identidad propia con la skill **UI/UX Pro Max** y dos referencias: paleta salvia, tipografía Outfit + Work Sans, rejilla 2×2 y gráficas con `Canvas`. Todos los datos que se dibujan son reales.
@@ -118,14 +125,14 @@ Todas las capturas: [`docs/capturas/final/`](docs/capturas/final), y las de cada
    ▼                                      │ con dependencias de StudioApplication (sin Hilt/Koin)
  Repositorio                  SitioRepository  ──────────────┐
    ▼                                                         ▼
- Datos   Room: SitioEntity · ComprobacionEntity (1-N)  Red: HttpComprobadorSitio · ConectividadAndroid
-         SitioDao · ComprobacionDao · AppDatabase v2
+ Datos   Room: SitioEntity · ComprobacionEntity (1-N) · AnalisisEntity (1-1)   Red: HttpComprobadorSitio · ConectividadAndroid
+         SitioDao · ComprobacionDao · AnalisisDao · AppDatabase v3                Análisis: AnalizadorWeb · SaludWeb
 ```
 
 **Paquetes** (`com.yeison.studioapp`):
 ```
-data/local       → SitioEntity y ComprobacionEntity (@Entity), SitioDao y ComprobacionDao (@Dao), AppDatabase (Singleton, migración 1→2), EstadoSitio, DatosEjemplo
-data/network     → ComprobadorSitio (HTTP), Conectividad (estado de la red)
+data/local       → SitioEntity, ComprobacionEntity y AnalisisEntity (@Entity), SitioDao, ComprobacionDao y AnalisisDao (@Dao), AppDatabase (Singleton, migraciones 1→2 y 2→3), EstadoSitio, DatosEjemplo
+data/network     → ComprobadorSitio (HTTP), Conectividad (estado de la red), AnalizadorWeb y SaludWeb (salud web, lógica pura)
 data/repository  → SitioRepository
 viewmodel        → SitiosViewModel, DetalleSitioViewModel (+ DetalleUiState), SitioFormViewModel (+ SitioFormState), Historial (Periodo, ResumenTiempos), AppViewModelFactory
 navigation       → Ruta (sealed class), AppNavHost (NavHost + ModalNavigationDrawer)
@@ -140,18 +147,18 @@ Explicación detallada de cada clase y de los flujos (CRUD, navegación con par�
 ## 6. Cumplimiento de la rúbrica
 | Criterio | Cómo se cumple | Dónde |
 |---|---|---|
-| **1. Persistencia con Room (25 %)** | `@Entity` `sitios`, `@Dao` con INSERT / `Flow` / UPDATE (Checkbox, favorito, edición) / DELETE, `AppDatabase` Singleton, repositorio. Persistencia comprobada forzando el cierre en los dos AVD y con test instrumentado. **Sprint 11:** segunda tabla `comprobaciones` relacionada (`@ForeignKey` CASCADE + `@Index`), **migración 1→2** sin pérdida de datos (`MigrationTestHelper` y prueba real), transacción `withTransaction`. | `data/local`, `data/repository`, `SitioDaoTest`, `ComprobacionDaoTest`, `MigracionTest` |
+| **1. Persistencia con Room (25 %)** | `@Entity` `sitios`, `@Dao` con INSERT / `Flow` / UPDATE (Checkbox, favorito, edición) / DELETE, `AppDatabase` Singleton, repositorio. Persistencia comprobada forzando el cierre en los dos AVD y con test instrumentado. **Sprint 11:** segunda tabla `comprobaciones` relacionada (`@ForeignKey` CASCADE + `@Index`), **migración 1→2** sin pérdida de datos (`MigrationTestHelper` y prueba real), transacción `withTransaction`. **Sprint 13:** tercera tabla `analisis` con relación **1-1** (`sitioId` como clave primaria y foránea, CASCADE), `@Upsert` y **migración 2→3** (test 2→3 y 1→2→3, más prueba real). | `data/local`, `data/repository`, `SitioDaoTest`, `ComprobacionDaoTest`, `AnalisisDaoTest`, `MigracionTest` |
 | **2. MVVM y Factory (25 %)** | 3 ViewModels con `StateFlow` (`stateIn`) y `mutableStateOf`, `viewModelScope`, `withContext(Dispatchers.IO)`. `AppViewModelFactory` inyecta repositorio, comprobador y conectividad. La UI nunca toca Room. | `viewmodel/`, `ViewModelsTest` |
 | **3. Navegación (20 %)** | `sealed class Ruta` con rutas simples y `detalle/{sitioId}`, `editar/{sitioId}` y `vista_previa/{sitioId}` (`navArgument` `IntType`, `crearRuta(id)`). `ModalNavigationDrawer` con hamburguesa y corrutinas. Card → detalle por id; `popBackStack()`. | `navigation/` |
 | **4. Compose y fidelidad (20 %)** | `LazyColumn` + `Card` (con `key`), `OutlinedTextField`, `Checkbox`, `Text`, `Scaffold`/`TopAppBar`, `DatePickerDialog`, `FilterChip`, `SegmentedButton`, `Canvas`. Diseño propio (Sprint 12) sobre la estructura de la maqueta UT1, con contrastes WCAG ≥ 4,5:1 en claro y oscuro. **0 textos fijos**: todo en `strings.xml` (con plurales). Sin tamaños rígidos: `weight`, scroll y rejilla adaptable. | `ui/`, `res/values/strings.xml` |
-| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas, 13 tests instrumentados y 40 unitarios en verde, Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
+| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas, 17 tests instrumentados y 56 unitarios en verde, Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
 
 ## 7. Pruebas
 | Tipo | Qué cubre | Resultado |
 |---|---|---|
 | **Instrumentados** `SitioDaoTest` (7) | CRUD, orden, reactividad del `Flow`, **persistencia** al cerrar y reabrir la BD | ✅ 7/7 en API 26 y ✅ 7/7 en API 33 |
-| **Instrumentados** `ComprobacionDaoTest` (5) + `MigracionTest` (1) · Sprints 11-12 | Conteos del historial, purga de 30 días, borrado en **cascada**, historial por periodo, **migración 1→2** conservando los sitios | ✅ 6/6 en API 33 |
-| **Unitarios** (40) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP, modo sin conexión, **SSL y uptime**, historial por periodo, media/mín./máx. y resumen del Panel | ✅ 40/40 |
+| **Instrumentados** `ComprobacionDaoTest` (5) + `AnalisisDaoTest` (2) + `MigracionTest` (3) · Sprints 11-13 | Conteos del historial, purga de 30 días, borrado en **cascada**, historial por periodo, análisis 1-1 con `@Upsert`, **migraciones 1→2, 2→3 y 1→2→3** conservando los datos | ✅ 10/10 en API 33 |
+| **Unitarios** (56) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP, modo sin conexión, **SSL y uptime**, historial por periodo, media/mín./máx., resumen del Panel, **analizador y puntuación de salud web** | ✅ 56/56 |
 | **Manuales en emulador** (protocolo P1–P14) | Arranque, alta, validación, Checkbox, favorito, detalle por id, edición, borrado, persistencia tras forzar el cierre, rotación, Drawer, atrás, comprobación real, sin conexión | ✅ (tabla completa en la [bitácora, Sprint 9](docs/BITACORA.md)) |
 | **Android Lint** | Recursos, textos, accesibilidad | ✅ 0 errores |
 
@@ -167,6 +174,7 @@ Explicación detallada de cada clase y de los flujos (CRUD, navegación con par�
 - **Generación de código** por capas, siguiendo el plan: Room, ViewModels, Factory, navegación, pantallas Compose y comprobación HTTP. Todo el código va comentado para poder explicarlo.
 - **Tests:** instrumentados del DAO, unitarios con dobles (DAO, comprobador y conectividad falsos).
 - **Resolución de errores:** KSP incompatible con el Kotlin integrado de AGP 9, JRE sin `jlink`, ruta con caracteres no ASCII, DNS del emulador (resuelto en el Sprint 11 arrancando el AVD en frío con `-dns-server`), un falso positivo de conectividad en `onLost`, conflicto de versiones de kotlinx-serialization con `room-testing`.
+- **Salud web (Sprint 13):** propuesta de los datos que se podían extraer (probada a mano con las 6 webs), analizador y puntuación con tests, tabla 1-1 y migración 2→3; en la verificación real encontró 3 fallos (*cleartext* de Android, sitemap de Astro, huella de Tailwind) y descartó con `ping` que el análisis inflara los ms.
 - **Diseño (Sprint 12):** búsqueda de skills de diseño por estrellas y compatibilidad con Compose; instalación y uso de **UI/UX Pro Max** (MIT, en `.claude/skills/`) para elegir estilo, paleta y tipografía a partir de dos referencias del autor; cálculo de contrastes WCAG; diagnóstico de un ANR del primer `WebView`.
 - **Pruebas y evidencias:** crear los AVD, automatizar recorridos en el emulador (uiautomator + adb), capturas y comparativas.
 - **Documentación:** bitácora por sprint, este README y la guía de arquitectura.
@@ -193,6 +201,7 @@ Trabajo **incremental por sprints, de abajo arriba** (datos → lógica → nave
 | 10 | Entrega: README y guía de arquitectura | ✅ |
 | 11 | Datos reales: SSL del certificado, historial + uptime, migración 1→2 | ✅ 34 unitarios + 12 instrumentados |
 | 12 | Rediseño visual (skill UI/UX Pro Max), gráfica del historial, vista previa del hero | ✅ 40 unitarios + 13 instrumentados |
+| 13 | Salud web: tecnología, SEO, seguridad y accesibilidad; tabla 1-1 y migración 2→3 | ✅ 56 unitarios + 17 instrumentados |
 
 | Documento | Contenido |
 |---|---|

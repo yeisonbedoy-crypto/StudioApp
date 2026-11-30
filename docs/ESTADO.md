@@ -10,10 +10,10 @@
 | | |
 |---|---|
 | **Fecha** | 2026-11-30 |
-| **Qué se hizo** | Sprint 12 "Rediseño visual" completo: skill **UI/UX Pro Max** en `.claude/skills/`, tema salvia claro/oscuro con Outfit + Work Sans, Panel y Detalle con la estructura de `ref2` y datos reales (resumen 2×2, gráfica del historial, media/mín./máx., selector de periodo), pantalla **Vista previa del hero** (WebView) y solo dominios propios |
-| **Rama actual** | `main`, sincronizada con `origin` (Sprint 12 fusionado con `--no-ff`) |
-| **Último commit** | `merge: arreglo de la vista previa (WebView MATCH_PARENT)` |
-| **Emulador** | Pixel 7 API 33, ahora con **4 GB de RAM, 4 núcleos y GPU host**. Su BD tiene los **6 dominios propios** (yeistudio.com, emekicafes.com, dragocafe.es, keyroncerrajeros.es, cerrajeroeficaz24h.com, renovaexp.org) |
+| **Qué se hizo** | Sprints 12 y 13 completos. **Sprint 13 "Salud web":** en cada comprobación la app analiza la tecnología, el SEO, la seguridad y la accesibilidad de cada web (tabla `analisis` 1-1, migración 2→3), con una nota de 0 a 100 y la lista de problemas en el Detalle, y la media en el Panel. Antes: arreglo de la Vista previa (WebView `MATCH_PARENT`) y el rediseño del Sprint 12 |
+| **Rama actual** | `main`, sincronizada con `origin` (Sprint 13 fusionado con `--no-ff`) |
+| **Último commit** | `merge: Sprint 13 · salud web` |
+| **Emulador** | Pixel 7 API 33, ahora con **4 GB de RAM, 4 núcleos y GPU host**. Su BD tiene los **6 dominios propios** (yeistudio.com, emekicafes.com, dragocafe.es, keyroncerrajeros.es, cerrajeroeficaz24h.com, renovaexp.org). **BD en versión 3**, ya migrada, con el análisis de las 6 webs |
 
 ---
 
@@ -21,12 +21,12 @@
 
 | Indicador | Valor |
 |---|---|
-| Sprints terminados | 0–12 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`) |
-| Base de datos | Room **versión 2**: `sitios` + `comprobaciones` (1-N, CASCADE). Esquemas en `app/schemas/` |
-| Tests unitarios | ✅ 40/40 |
-| Tests instrumentados | ✅ 13/13 en API 33 · ⚠️ en API 26 solo están pasados los 7 de `SitioDaoTest` (Sprint 9) |
+| Sprints terminados | 0–13 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`) |
+| Base de datos | Room **versión 3**: `sitios` + `comprobaciones` (1-N) + `analisis` (1-1), todas con CASCADE. Esquemas en `app/schemas/` |
+| Tests unitarios | ✅ 56/56 |
+| Tests instrumentados | ✅ 17/17 en API 33 · ⚠️ en API 26 solo están pasados los 7 de `SitioDaoTest` (Sprint 9) |
 | Lint | ✅ 0 errores (avisos de versiones nuevas: decisión de no actualizar) |
-| Documentación | README, BITACORA (sprints 0–12), ARQUITECTURA, AI_LOG al día |
+| Documentación | README, BITACORA (sprints 0–13), ARQUITECTURA, AI_LOG al día |
 | Diseño | Skill UI/UX Pro Max (`python .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --stack jetpack-compose`); referencias en `docs/capturas/referencias/` |
 | Repo | https://github.com/yeisonbedoy-crypto/StudioApp |
 
@@ -39,16 +39,16 @@
 | Uptime 30 días | ✅ Calculado con el historial |
 | Caducidad del dominio | ✍️ Manual |
 | Último deploy | ✍️ Manual |
+| Salud web (stack, SEO, seguridad, accesibilidad) | ✅ Analizada en cada ↻ / Reintentar (Sprint 13) |
 | Comprobación periódica | ❌ Solo al pulsar (no hay WorkManager) |
 
 ---
 
 ## Próximos pasos (por orden)
 
-**▶ En curso: Sprint 13 · Salud web** (rama `sprint/13-salud-web`). Plan, motivos y puntuación en BITACORA → Sprint 13. Bloques: tecnología, SEO, seguridad y accesibilidad.
-
-0. **Yeison revisa el rediseño** en el emulador (Panel, Detalle, Vista previa, modo oscuro) y dice qué ajustar. Ideas posibles: barras del resumen en escala relativa, un `PullToRefresh`, animación de entrada de las fichas.
-1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest` con 5 tests y `MigracionTest`) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
+0. **Yeison revisa la Salud web** en el emulador y decide qué arreglar en sus webs. La app ya lo señala: SEO completo en **dragocafe.es** (nota 25), `alt` en las **16 imágenes de emekicafes.com** y las 5 cabeceras de seguridad que faltan en cinco webs (se añaden en `vercel.json` → `headers`; renovaexp.org tiene las 6 y sirve de modelo).
+0. **(Sprint 12) Yeison revisa el rediseño** en el emulador (Panel, Detalle, Vista previa, modo oscuro) y dice qué ajustar. Ideas posibles: barras del resumen en escala relativa, un `PullToRefresh`, animación de entrada de las fichas.
+1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest`, `AnalisisDaoTest` y `MigracionTest` con 3 tests) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
 2. **Decisiones pendientes de Yeison:**
    - [ ] ¿Añadir la **BottomBar** "Sitios · Avisos · Ajustes" de la maqueta HTML? Ahora solo hay Drawer, justificado en el README.
    - [ ] ¿Mover el proyecto a una **ruta sin tildes ni `º`** (p. ej. `E:\PGL\StudioApp`)? Arreglaría los tests unitarios dentro de Android Studio.
@@ -87,6 +87,8 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 - **API 26:** `connectedDebugAndroidTest` da `INSTALL_FAILED_ALREADY_EXISTS` si la app está instalada → `adb uninstall com.yeison.studioapp` antes. No ejecutar `installDebug` y los tests a la vez.
 - **`connectedDebugAndroidTest` puede desinstalar la app al terminar** y entonces se pierden los datos del emulador. En el Sprint 12 se conservaron, pero conviene comprobarlo. Para recargarlos: alta desde el formulario, o el SQL de abajo. Con dos emuladores abiertos, exportar antes `ANDROID_SERIAL=emulator-5556` para que Gradle y adb solo usen el API 33.
 - **El primer `WebView` tarda en crearse** (inicializa Chromium). Por eso la Vista previa lo crea después del primer frame; no poner `WebView` dentro de listas ni del Detalle.
+- **Los ms del emulador no son los reales:** su red tiene 230-330 ms de ping de media (el PC, 28 ms), así que los sitios salen a menudo "Lentos". Para medir de verdad, usar un móvil físico.
+- **Peticiones `http://` desde la app:** Android bloquea el *cleartext* en `HttpURLConnection`; la comprobación http→https usa un `Socket` (ver bitácora, Sprint 13).
 - **`WebView` dentro de `AndroidView`: siempre con `LayoutParams` `MATCH_PARENT`.** Con el `WRAP_CONTENT` por defecto, `vh`/`dvh` valen 0 y las webs pierden el hero o salen en blanco (arreglo del 30/11).
 - **Si el emulador va lento:** la RAM y los núcleos están en `%USERPROFILE%\.android\avd\Pixel_API33.avd\config.ini` (`hw.ramSize`, `hw.cpu.ncore`). La copia anterior está en `config.ini.bak-sprint12`. Cerrar los AVD de API 37 si están abiertos.
 - **Ver la BD del emulador:** `adb shell "run-as com.yeison.studioapp sqlite3 databases/studioapp.db 'SELECT * FROM sitios;'"` (en Git Bash anteponer `MSYS_NO_PATHCONV=1`).
@@ -111,4 +113,5 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 | 2026-11-28 | Análisis de PDFs, documento maestro, Sprints 0–10 | App completa del MVP, README de entrega, pruebas en 2 AVD |
 | 2026-11-28 | Sprint 11 · Datos reales | SSL y uptime reales, migración 1→2, DNS resuelto, prueba con proyectos reales, este archivo |
 | 2026-11-30 | Sprint 12 · Rediseño visual | Skill UI/UX Pro Max, tema salvia, Panel y Detalle según `ref2`, Vista previa del hero, solo dominios propios, emulador a 4 GB |
+| 2026-11-30 | Sprint 13 · Salud web | Tabla `analisis` 1-1 + migración 2→3, analizador y puntuación, tarjeta y ficha; notas reales 25–100 |
 | 2026-11-30 | Arreglo de la Vista previa | dragocafe en blanco y yeistudio/emekicafes sin hero: causa `WRAP_CONTENT` del WebView, arreglado con `MATCH_PARENT` |
