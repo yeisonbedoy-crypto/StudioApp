@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -50,10 +49,7 @@ import com.yeison.studioapp.data.local.SitioEntity
 import com.yeison.studioapp.ui.components.EtiquetaEstado
 import com.yeison.studioapp.ui.components.MetricaCard
 import com.yeison.studioapp.ui.components.StudioTopBar
-import com.yeison.studioapp.ui.theme.AmbarSuave
-import com.yeison.studioapp.ui.theme.TextoAviso
-import com.yeison.studioapp.ui.theme.EstadoAmbar
-import com.yeison.studioapp.ui.theme.EstadoRojo
+import com.yeison.studioapp.ui.theme.StudioTema
 import com.yeison.studioapp.util.Formatos
 import com.yeison.studioapp.viewmodel.DetalleSitioViewModel
 import com.yeison.studioapp.viewmodel.DetalleUiState
@@ -138,7 +134,7 @@ private fun ContenidoDetalle(
         Button(
             onClick = onReintentar,
             enabled = hayConexion && !comprobando,
-            shape = RoundedCornerShape(14.dp),
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().height(56.dp)
         ) {
             if (comprobando) {
@@ -230,8 +226,8 @@ private fun metricasDe(sitio: SitioEntity, comprobaciones: Int): List<Metrica> {
 
     val estado = when (sitio.estado) {
         EstadoSitio.OK -> Metrica(stringResource(R.string.metrica_estado), stringResource(R.string.valor_ok))
-        EstadoSitio.LENTO -> Metrica(stringResource(R.string.metrica_estado), stringResource(R.string.valor_lento), EstadoAmbar)
-        EstadoSitio.CAIDO -> Metrica(stringResource(R.string.metrica_estado), stringResource(R.string.valor_caido), EstadoRojo)
+        EstadoSitio.LENTO -> Metrica(stringResource(R.string.metrica_estado), stringResource(R.string.valor_lento), StudioTema.estados.lento.texto)
+        EstadoSitio.CAIDO -> Metrica(stringResource(R.string.metrica_estado), stringResource(R.string.valor_caido), StudioTema.estados.caido.texto)
         EstadoSitio.DESCONOCIDO -> Metrica(stringResource(R.string.metrica_estado), stringResource(R.string.valor_desconocido))
     }
     val uptime = Metrica(
@@ -265,9 +261,9 @@ private fun metricaCaducidad(etiqueta: String, epochDay: Long?): Metrica {
     if (epochDay == null) return Metrica(etiqueta, stringResource(R.string.sin_dato))
     val dias = Formatos.diasHasta(epochDay)
     return when {
-        dias < 0 -> Metrica(etiqueta, stringResource(R.string.valor_caducado), EstadoRojo)
+        dias < 0 -> Metrica(etiqueta, stringResource(R.string.valor_caducado), StudioTema.estados.caido.texto)
         dias <= Formatos.DIAS_AVISO_CADUCIDAD ->
-            Metrica(etiqueta, pluralStringResource(R.plurals.valor_dias, dias, dias), EstadoAmbar)
+            Metrica(etiqueta, pluralStringResource(R.plurals.valor_dias, dias, dias), StudioTema.estados.lento.texto)
         else -> Metrica(etiqueta, pluralStringResource(R.plurals.valor_dias, dias, dias))
     }
 }
@@ -281,22 +277,22 @@ private fun AvisoDatos(sitio: SitioEntity, hayConexion: Boolean) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(AmbarSuave)
+            .clip(MaterialTheme.shapes.medium)
+            .background(StudioTema.estados.lento.fondo)
             .padding(16.dp)
     ) {
         Text(
             text = stringResource(if (hayConexion) R.string.detalle_aviso_datos else R.string.detalle_sin_conexion),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (hayConexion) FontWeight.Normal else FontWeight.SemiBold,
-            color = TextoAviso
+            color = StudioTema.estados.lento.texto
         )
         sitio.ultimaComprobacion?.let {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.detalle_ultima_comprobacion, Formatos.fechaHora(it)),
                 style = MaterialTheme.typography.bodySmall,
-                color = TextoAviso
+                color = StudioTema.estados.lento.texto
             )
         }
     }
@@ -307,7 +303,7 @@ private fun AvisoDatos(sitio: SitioEntity, hayConexion: Boolean) {
 private fun Informacion(sitio: SitioEntity) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {

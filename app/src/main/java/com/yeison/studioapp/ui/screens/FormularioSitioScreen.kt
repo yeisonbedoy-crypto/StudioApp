@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -199,7 +198,7 @@ fun FormularioSitioScreen(
             Button(
                 onClick = viewModel::guardar,
                 enabled = f.esValido,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
                 Text(stringResource(if (esEdicion) R.string.btn_guardar_cambios else R.string.btn_guardar))

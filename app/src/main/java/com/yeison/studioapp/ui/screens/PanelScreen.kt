@@ -48,12 +48,7 @@ import com.yeison.studioapp.data.local.SitioEntity
 import com.yeison.studioapp.ui.components.ChipResumen
 import com.yeison.studioapp.ui.components.SitioCard
 import com.yeison.studioapp.ui.components.StudioTopBar
-import com.yeison.studioapp.ui.theme.AmbarSuave
-import com.yeison.studioapp.ui.theme.EstadoAmbar
-import com.yeison.studioapp.ui.theme.EstadoRojo
-import com.yeison.studioapp.ui.theme.EstadoVerde
-import com.yeison.studioapp.ui.theme.RojoSuave
-import com.yeison.studioapp.ui.theme.VerdeSuave
+import com.yeison.studioapp.ui.theme.StudioTema
 import com.yeison.studioapp.util.Formatos
 import com.yeison.studioapp.viewmodel.PanelUiState
 import com.yeison.studioapp.viewmodel.SitiosViewModel
@@ -159,7 +154,7 @@ fun PanelScreen(
                 TextButton(onClick = {
                     viewModel.borrar(sitio)
                     sitioABorrar = null
-                }) { Text(stringResource(R.string.btn_borrar), color = EstadoRojo) }
+                }) { Text(stringResource(R.string.btn_borrar), color = StudioTema.estados.caido.texto) }
             },
             dismissButton = {
                 TextButton(onClick = { sitioABorrar = null }) { Text(stringResource(R.string.btn_cancelar)) }
@@ -202,17 +197,17 @@ private fun Cabecera(estado: PanelUiState) {
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ChipResumen(stringResource(R.string.chip_ok, estado.sitiosOk), EstadoVerde, VerdeSuave)
+        ChipResumen(stringResource(R.string.chip_ok, estado.sitiosOk), StudioTema.estados.ok.texto, StudioTema.estados.ok.fondo)
         if (estado.sitiosCaidos > 0) {
             ChipResumen(
                 pluralStringResource(R.plurals.chip_caidas, estado.sitiosCaidos, estado.sitiosCaidos),
-                EstadoRojo, RojoSuave
+                StudioTema.estados.caido.texto, StudioTema.estados.caido.fondo
             )
         }
         if (estado.avisosCaducidad > 0) {
             ChipResumen(
                 pluralStringResource(R.plurals.chip_avisos, estado.avisosCaducidad, estado.avisosCaducidad),
-                EstadoAmbar, AmbarSuave
+                StudioTema.estados.lento.texto, StudioTema.estados.lento.fondo
             )
         }
     }

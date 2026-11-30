@@ -33,8 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.yeison.studioapp.R
 import com.yeison.studioapp.data.local.EstadoSitio
 import com.yeison.studioapp.data.local.SitioEntity
-import com.yeison.studioapp.ui.theme.EstadoAmbar
-import com.yeison.studioapp.ui.theme.EstadoRojo
+import com.yeison.studioapp.ui.theme.StudioTema
 import com.yeison.studioapp.ui.theme.StudioAppTheme
 import com.yeison.studioapp.util.Formatos
 import java.time.LocalDate
@@ -107,7 +106,7 @@ fun SitioCard(
                     contentDescription = stringResource(
                         if (sitio.favorito) R.string.cd_quitar_favorito else R.string.cd_favorito
                     ),
-                    tint = if (sitio.favorito) EstadoRojo else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (sitio.favorito) StudioTema.estados.caido.texto else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = onBorrarClick) {
@@ -127,8 +126,8 @@ private fun TiempoRespuesta(sitio: SitioEntity) {
     val ms = sitio.tiempoRespuestaMs
     val (texto, color) = when {
         sitio.estado == EstadoSitio.CAIDO || ms == null ->
-            stringResource(R.string.sin_dato) to (if (sitio.estado == EstadoSitio.CAIDO) EstadoRojo else Color.Unspecified)
-        sitio.estado == EstadoSitio.LENTO -> stringResource(R.string.formato_ms, ms) to EstadoAmbar
+            stringResource(R.string.sin_dato) to (if (sitio.estado == EstadoSitio.CAIDO) StudioTema.estados.caido.texto else Color.Unspecified)
+        sitio.estado == EstadoSitio.LENTO -> stringResource(R.string.formato_ms, ms) to StudioTema.estados.lento.texto
         else -> stringResource(R.string.formato_ms, ms) to Color.Unspecified
     }
     Text(texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
