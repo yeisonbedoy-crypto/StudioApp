@@ -973,3 +973,69 @@ El autor aprobó la paleta, las formas y la tipografía, y añadió tres cosas:
 **Verificación:** las 6 webs (`yeistudio.com`, `dragocafe.es`, `emekicafes.com`, `keyroncerrajeros.es`, `cerrajeroeficaz24h.com`, `renovaexp.org`) muestran su hero en API 33.
 
 **Lección para la defensa:** al meter una `View` clásica en Compose con `AndroidView`, hay que fijar sus `LayoutParams` si la vista depende de su tamaño. Un `WebView` con `WRAP_CONTENT` no tiene alto de pantalla para la página. También: medir antes de parchear, porque la primera hipótesis, que parecía obvia, era falsa.
+
+
+---
+
+## Sprint 13 · Salud web (planificado)
+
+**Fecha de planificación:** 2026-11-30 · **Rama:** `sprint/13-salud-web` · **Criterios de la rúbrica:** 1 (lógica en ViewModel/Repository), 2 (Room: tercera tabla, relación 1-1 y migración 2→3), 3 (interfaz) y 5 (pruebas)
+
+### Por qué
+Hasta ahora StudioApp responde a **"¿mi web está viva?"**: estado, ms, SSL y uptime. Un freelance necesita además saber **"¿qué le falta a cada web de mis clientes?"**. En la sesión del 30/11 se analizaron a mano las 6 webs del autor y aparecieron problemas reales que nadie había visto:
+- `dragocafe.es` no tiene título, ni descripción, ni imagen para redes, ni idioma. En Google y al compartirla en WhatsApp sale sin nombre ni vista previa.
+- `emekicafes.com` tiene 16 imágenes sin texto alternativo (`alt`): un lector de pantalla no puede describirlas.
+- 5 de las 6 webs solo envían 1 de las 6 cabeceras de seguridad recomendadas; solo `renovaexp.org` envía las 6.
+
+### Qué aporta
+1. **Una revisión automática de cada web en cada comprobación**, sin servicios externos ni claves: sale de la misma petición que ya hacemos más tres peticiones pequeñas (`robots.txt`, `sitemap.xml` y la versión `http://`).
+2. **Una lista de tareas concreta**, como "Falta la descripción" o "16 imágenes sin `alt`", en lugar de una nota abstracta.
+3. **El stack de cada proyecto** (Next.js, Astro, Tailwind, Vercel…), útil cuando se mantienen muchas webs de clientes.
+4. **Para la asignatura:** una tercera tabla de Room con relación 1-1, una migración 2→3 probada y lógica pura cubierta por tests unitarios.
+
+### Qué se mide (y por qué)
+| Bloque | Comprobación | Por qué importa | Puntos |
+|---|---|---|---|
+| **Tecnología** | Framework y librerías por "huellas" en el HTML (`/_next/` → Next.js, `/_astro/` → Astro, `wp-content` → WordPress, `--tw-` → Tailwind…) y hosting por las cabeceras (`x-vercel-id` → Vercel, `cf-ray` → Cloudflare…) | Saber con qué está hecha cada web sin abrir el repositorio | Informativo, no puntúa |
+| **SEO** (45) | `<title>` presente | Es el texto azul de Google | 10 |
+| | Título de 60 caracteres o menos | Google corta los títulos más largos | 5 |
+| | `<meta name="description">` | Texto bajo el título en Google | 10 |
+| | `og:image` | Imagen al compartir en WhatsApp o redes | 5 |
+| | Datos estructurados (JSON-LD schema.org) | Resultados enriquecidos: horario, valoraciones, FAQ | 5 |
+| | `robots.txt` válido | Indica a los buscadores qué indexar | 5 |
+| | `sitemap.xml` válido | Lista de páginas para los buscadores | 5 |
+| **Seguridad** (35) | 6 cabeceras: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | Protegen frente a degradar a http, inyección de scripts, *clickjacking* y fugas de datos | 5 cada una |
+| | `http://` redirige a `https://` | Nadie debería entrar por una conexión sin cifrar | 5 |
+| **Accesibilidad** (20) | `<html lang="…">` | El lector de pantalla elige la voz y el idioma correctos | 5 |
+| | `<meta name="viewport">` | Sin ella, la web no se adapta al móvil | 5 |
+| | Imágenes con `alt` | Proporcional: 10 × (imágenes con `alt` / total) | 10 |
+
+**Límites, dichos en la app y en la defensa:**
+- Es un análisis del HTML que envía el servidor, no un Lighthouse completo.
+- Una web que pinta todo con JavaScript puede declarar menos cosas en el HTML inicial.
+- El **lenguaje del servidor** no se puede saber con fiabilidad desde fuera; se muestra el framework, que sí deja huella.
+
+### Diseño técnico
+- **Red:** `HttpComprobadorSitio` mide los ms igual que antes, hasta el código de respuesta. Después lee las cabeceras y el HTML (máximo 1,5 MB) y hace las tres peticiones extra. El análisis va en `ResultadoComprobacion.analisis`; si algo falla es `null` y el estado del sitio no se ve afectado.
+- **Lógica pura y testeable, sin Android:**
+  - `AnalizadorWeb`: cabeceras + HTML → datos (expresiones regulares, sin librerías nuevas como jsoup).
+  - `SaludWeb`: datos → puntuación por bloque y lista de `Problema` (cada uno con su texto en `strings.xml`).
+- **Room:** tabla nueva `analisis` (`AnalisisEntity`), con `sitioId` como clave primaria y `@ForeignKey` CASCADE a `sitios`. Es una relación **1-1**: solo se guarda el último análisis de cada sitio. `AnalisisDao` con `@Upsert`. **Migración 2→3** escrita a mano, esquema `3.json` y test con `MigrationTestHelper`.
+- **Repositorio:** `registrarComprobacion` guarda el análisis en la **misma transacción** que el resto de la comprobación.
+- **Interfaz:**
+  - Detalle: nueva tarjeta **"Salud web"** con nota de 0 a 100 (anillo), una barra por bloque, chips del stack, lista de problemas y fecha del análisis.
+  - Panel: ficha ancha **"Salud web media"** con una barra por sitio y el número de avisos.
+
+### Plan de commits
+1. `docs: plan del Sprint 13 (salud web)` *(este)*
+2. `feat(red): AnalizadorWeb y SaludWeb (tecnología, SEO, seguridad, accesibilidad)` + tests unitarios
+3. `feat(datos): tabla analisis 1-1, DAO y migración 2→3` + tests instrumentados
+4. `feat(red): análisis dentro de la comprobación y guardado en la transacción` + tests
+5. `feat(ui): tarjeta Salud web en el Detalle y ficha en el Panel`
+6. `docs: verificación con las 6 webs, README, arquitectura, AI log y ESTADO`
+
+### Definition of Done del sprint
+- [ ] Al pulsar ↻, cada web guarda su análisis, y el Detalle muestra stack, nota y problemas.
+- [ ] Los problemas detectados en las 6 webs coinciden con la revisión manual de esta sesión (dragocafe sin SEO, emekicafes con imágenes sin `alt`, cabeceras de seguridad).
+- [ ] La migración 2→3 conserva los sitios y el historial (test y prueba real en el emulador).
+- [ ] Tests unitarios del analizador y de la puntuación; tests instrumentados del DAO y de la migración; Lint sin errores y sin textos fijos.

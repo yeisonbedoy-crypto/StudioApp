@@ -45,6 +45,8 @@
 
 ## Próximos pasos (por orden)
 
+**▶ En curso: Sprint 13 · Salud web** (rama `sprint/13-salud-web`). Plan, motivos y puntuación en BITACORA → Sprint 13. Bloques: tecnología, SEO, seguridad y accesibilidad.
+
 0. **Yeison revisa el rediseño** en el emulador (Panel, Detalle, Vista previa, modo oscuro) y dice qué ajustar. Ideas posibles: barras del resumen en escala relativa, un `PullToRefresh`, animación de entrada de las fichas.
 1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest` con 5 tests y `MigracionTest`) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
 2. **Decisiones pendientes de Yeison:**
