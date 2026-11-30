@@ -1,6 +1,5 @@
 package com.yeison.studioapp.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,13 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
  * Celda de la rejilla de métricas del detalle (mockup 02):
- * etiqueta pequeña en gris y valor grande en monoespaciada, con color opcional
+ * etiqueta pequeña en gris y valor grande, con color opcional
  * (rojo "Sin respuesta", ámbar "9 días"...).
  * `nota` (Sprint 11): línea pequeña opcional bajo el valor, p. ej. "según 12 comprobaciones".
  */
@@ -34,8 +31,8 @@ fun MetricaCard(
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        // Sprint 12: sin borde; el valor usa la fuente de cifras del tema (Outfit) en vez de monoespaciada.
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
@@ -46,9 +43,7 @@ fun MetricaCard(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = valor,
-                style = MaterialTheme.typography.titleLarge,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall,
                 color = if (colorValor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else colorValor
             )
             if (nota != null) {

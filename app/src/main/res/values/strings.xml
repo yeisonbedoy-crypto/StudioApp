@@ -175,4 +175,46 @@
     <string name="periodo_24h">24 h</string>
     <string name="periodo_7d">7 días</string>
     <string name="periodo_30d">30 días</string>
+
+    <!-- Sprint 12 · Panel rediseñado (estructura de ref2) -->
+    <string name="panel_titulo">Tus
+proyectos</string>
+    <string name="panel_ultima">Última comprobación</string>
+    <string name="panel_ultima_nunca">Pulsa ↻ para comprobar</string>
+    <string name="hace_ahora">hace un momento</string>
+    <plurals name="hace_minutos">
+        <item quantity="one">hace %d minuto</item>
+        <item quantity="many">hace %d minutos</item>
+        <item quantity="other">hace %d minutos</item>
+    </plurals>
+    <plurals name="hace_horas">
+        <item quantity="one">hace %d hora</item>
+        <item quantity="many">hace %d horas</item>
+        <item quantity="other">hace %d horas</item>
+    </plurals>
+    <plurals name="hace_dias">
+        <item quantity="one">hace %d día</item>
+        <item quantity="many">hace %d días</item>
+        <item quantity="other">hace %d días</item>
+    </plurals>
+    <string name="panel_resumen">Resumen</string>
+    <string name="panel_proyectos">Proyectos</string>
+    <plurals name="panel_n_sitios">
+        <item quantity="one">%d sitio</item>
+        <item quantity="many">%d sitios</item>
+        <item quantity="other">%d sitios</item>
+    </plurals>
+    <string name="ficha_uptime">Uptime medio</string>
+    <string name="ficha_respuesta">Respuesta media</string>
+    <string name="ficha_responden">Responden</string>
+    <string name="ficha_ssl">SSL más próximo</string>
+    <string name="valor_decimal">%1$.1f</string>
+    <string name="valor_fraccion">%1$d/%2$d</string>
+    <string name="unidad_porcentaje">%</string>
+    <string name="unidad_ms">ms</string>
+    <plurals name="unidad_dias">
+        <item quantity="one">día</item>
+        <item quantity="many">días</item>
+        <item quantity="other">días</item>
+    </plurals>
 </resources>

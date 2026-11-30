@@ -1,6 +1,10 @@
 package com.yeison.studioapp.ui.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,14 +61,21 @@ fun SitioCard(
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        // Sprint 12: sin borde y con las esquinas del tema (20 dp); la separación la da el fondo cálido.
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PuntoEstado(sitio.estado)
+            // Círculo con el fondo suave del estado y el punto dentro (como los iconos de ref2).
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(fondoEstado(sitio.estado))
+            ) {
+                PuntoEstado(sitio.estado, tamano = 12.dp)
+            }
             Spacer(Modifier.width(14.dp))
             // weight(1f): la columna ocupa el espacio libre sin ancho fijo; los ms quedan a la derecha.
             Column(Modifier.weight(1f)) {
@@ -87,7 +98,7 @@ fun SitioCard(
             TiempoRespuesta(sitio)
         }
 
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
         Row(
             modifier = Modifier.padding(start = 4.dp, end = 4.dp),
