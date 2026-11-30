@@ -170,4 +170,9 @@
 
     <!-- Errores -->
     <string name="error_sitio_no_encontrado">No se ha encontrado el sitio.</string>
+
+    <!-- Sprint 12 · Selector de periodo del Detalle -->
+    <string name="periodo_24h">24 h</string>
+    <string name="periodo_7d">7 días</string>
+    <string name="periodo_30d">30 días</string>
 </resources>

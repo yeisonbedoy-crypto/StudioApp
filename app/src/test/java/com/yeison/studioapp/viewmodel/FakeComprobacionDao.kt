@@ -22,6 +22,9 @@ class FakeComprobacionDao : ComprobacionDao {
                 (it.estado == EstadoSitio.OK || it.estado == EstadoSitio.LENTO)
         }
 
+    override suspend fun historialDesde(sitioId: Int, desde: Long): List<ComprobacionEntity> =
+        filas.filter { it.sitioId == sitioId && it.momento >= desde }.sortedBy { it.momento }
+
     override suspend fun borrarAnterioresA(antes: Long) {
         filas.removeAll { it.momento < antes }
     }

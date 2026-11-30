@@ -29,6 +29,10 @@ import kotlinx.coroutines.launch
  * @property avisosCaducidad sitios con SSL o dominio que caduca en 30 días o menos. Chip ámbar.
  * @property hayConexion false → banner "Sin conexión" (mockup 05) y comprobaciones desactivadas.
  * @property comprobando true mientras se comprueban los sitios (botón ↻ girando).
+ * @property uptimeMedio media del uptime de 30 días de los sitios que lo tienen (Sprint 12, ficha salvia).
+ * @property respuestaMediaMs media de los ms de los sitios que respondieron en su última comprobación.
+ * @property tiemposMs ms de cada sitio con dato, en el orden de la lista: las barras de la ficha.
+ * @property sslMasProximoDias días hasta la caducidad SSL más cercana; null si ningún sitio la tiene.
  */
 data class PanelUiState(
     val sitios: List<SitioEntity> = emptyList(),
@@ -40,7 +44,11 @@ data class PanelUiState(
     val avisosCaducidad: Int = 0,
     val ultimaComprobacion: Long? = null,
     val hayConexion: Boolean = true,
-    val comprobando: Boolean = false
+    val comprobando: Boolean = false,
+    val uptimeMedio: Double? = null,
+    val respuestaMediaMs: Int? = null,
+    val tiemposMs: List<Int> = emptyList(),
+    val sslMasProximoDias: Int? = null
 )
 
 /**
@@ -82,7 +90,11 @@ class SitiosViewModel(
                 },
                 ultimaComprobacion = lista.mapNotNull { it.ultimaComprobacion }.maxOrNull(),
                 hayConexion = red,
-                comprobando = comp
+                comprobando = comp,
+                uptimeMedio = lista.mapNotNull { it.uptime30d }.takeIf { it.isNotEmpty() }?.average(),
+                respuestaMediaMs = respondidos(lista).takeIf { it.isNotEmpty() }?.let { Math.round(it.average()).toInt() },
+                tiemposMs = respondidos(lista),
+                sslMasProximoDias = lista.mapNotNull { it.sslCaducaEpochDay }.minOrNull()?.let { Formatos.diasHasta(it) }
             )
         }.stateIn(
             scope = viewModelScope,
@@ -91,6 +103,10 @@ class SitiosViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = PanelUiState()
         )
+
+    /** ms de los sitios que respondieron (los caídos no tienen tiempo). */
+    private fun respondidos(lista: List<SitioEntity>): List<Int> =
+        lista.filter { it.estado != EstadoSitio.CAIDO }.mapNotNull { it.tiempoRespuestaMs }
 
     fun onBusquedaChange(texto: String) {
         busqueda.value = texto

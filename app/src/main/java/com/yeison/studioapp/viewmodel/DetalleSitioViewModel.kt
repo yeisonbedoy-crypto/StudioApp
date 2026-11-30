@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yeison.studioapp.R
+import com.yeison.studioapp.data.local.ComprobacionEntity
 import com.yeison.studioapp.data.local.SitioEntity
 import com.yeison.studioapp.data.network.ComprobadorSitio
 import com.yeison.studioapp.data.network.Conectividad
@@ -33,11 +34,17 @@ sealed interface DetalleUiState {
      * @property comprobando true mientras se ejecuta "Reintentar comprobación" (Sprint 7).
      * @property comprobaciones cuántas comprobaciones de los últimos 30 días hay en el historial;
      *           el uptime se calcula con ellas (Sprint 11). 0 = el uptime es un dato de ejemplo o manual.
+     * @property periodo ventana elegida en el selector 24 h · 7 días · 30 días (Sprint 12).
+     * @property historial comprobaciones de ese periodo, de la más antigua a la más reciente (gráfica).
+     * @property resumen media, mínimo y máximo de los ms del periodo; null si no hay datos.
      */
     data class Exito(
         val sitio: SitioEntity,
         val comprobando: Boolean = false,
-        val comprobaciones: Int = 0
+        val comprobaciones: Int = 0,
+        val periodo: Periodo = Periodo.DIA,
+        val historial: List<ComprobacionEntity> = emptyList(),
+        val resumen: ResumenTiempos? = null
     ) : DetalleUiState
 
     /**
@@ -64,6 +71,9 @@ class DetalleSitioViewModel(
     private val _uiState = MutableStateFlow<DetalleUiState>(DetalleUiState.Cargando)
     val uiState: StateFlow<DetalleUiState> = _uiState.asStateFlow()
 
+    /** Periodo del selector; se conserva al recargar (p. ej. al volver de Editar). */
+    private var periodoElegido = Periodo.DIA
+
     /** Estado de la red: sin conexión, el botón "Reintentar" se desactiva (mockup 05). */
     val hayConexion: StateFlow<Boolean> =
         conectividad.hayConexion.stateIn(viewModelScope, SharingStarted.Eagerly, true)
@@ -78,10 +88,10 @@ class DetalleSitioViewModel(
             // Lectura en un hilo secundario (fase 7). Room ya es main-safe con suspend,
             // pero así queda explícito y es imprescindible para operaciones de red.
             val sitio = withContext(ioDispatcher) { repository.obtenerPorId(sitioId) }
+            val periodo = periodoElegido
             _uiState.value =
                 if (sitio != null) {
-                    val n = withContext(ioDispatcher) { repository.contarComprobaciones(sitioId) }
-                    DetalleUiState.Exito(sitio, comprobaciones = n)
+                    exito(sitio, periodo)
                 } else {
                     DetalleUiState.Error(R.string.error_sitio_no_encontrado)
                 }
@@ -102,13 +112,34 @@ class DetalleSitioViewModel(
             val actualizado = repository.registrarComprobacion(actual.sitio.id, resultado)
             _uiState.value =
                 if (actualizado != null) {
-                    DetalleUiState.Exito(
-                        actualizado,
-                        comprobaciones = repository.contarComprobaciones(actualizado.id)
-                    )
+                    exito(actualizado, actual.periodo)
                 } else {
                     DetalleUiState.Error(R.string.error_sitio_no_encontrado)
                 }
         }
+    }
+
+    /** Selector 24 h · 7 días · 30 días: vuelve a leer el historial de esa ventana. */
+    fun cambiarPeriodo(periodo: Periodo) {
+        val actual = (_uiState.value as? DetalleUiState.Exito) ?: return
+        if (actual.periodo == periodo) return
+        periodoElegido = periodo
+        viewModelScope.launch {
+            _uiState.value = exito(actual.sitio, periodo, actual.comprobando)
+        }
+    }
+
+    /** Monta el estado Éxito con el historial del periodo y su resumen. */
+    private suspend fun exito(sitio: SitioEntity, periodo: Periodo, comprobando: Boolean = false): DetalleUiState.Exito {
+        val historial = withContext(ioDispatcher) { repository.historial(sitio.id, periodo.ventanaMs) }
+        val n = withContext(ioDispatcher) { repository.contarComprobaciones(sitio.id) }
+        return DetalleUiState.Exito(
+            sitio = sitio,
+            comprobando = comprobando,
+            comprobaciones = n,
+            periodo = periodo,
+            historial = historial,
+            resumen = ResumenTiempos.de(historial)
+        )
     }
 }
