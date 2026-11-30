@@ -12,7 +12,7 @@
 | **Fecha** | 2026-11-30 |
 | **Qué se hizo** | Sprint 12 "Rediseño visual" completo: skill **UI/UX Pro Max** en `.claude/skills/`, tema salvia claro/oscuro con Outfit + Work Sans, Panel y Detalle con la estructura de `ref2` y datos reales (resumen 2×2, gráfica del historial, media/mín./máx., selector de periodo), pantalla **Vista previa del hero** (WebView) y solo dominios propios |
 | **Rama actual** | `main`, sincronizada con `origin` (Sprint 12 fusionado con `--no-ff`) |
-| **Último commit** | `merge: Sprint 12 · rediseño visual` |
+| **Último commit** | `merge: arreglo de la vista previa (WebView MATCH_PARENT)` |
 | **Emulador** | Pixel 7 API 33, ahora con **4 GB de RAM, 4 núcleos y GPU host**. Su BD tiene los **6 dominios propios** (yeistudio.com, emekicafes.com, dragocafe.es, keyroncerrajeros.es, cerrajeroeficaz24h.com, renovaexp.org) |
 
 ---
@@ -85,6 +85,7 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 - **API 26:** `connectedDebugAndroidTest` da `INSTALL_FAILED_ALREADY_EXISTS` si la app está instalada → `adb uninstall com.yeison.studioapp` antes. No ejecutar `installDebug` y los tests a la vez.
 - **`connectedDebugAndroidTest` puede desinstalar la app al terminar** y entonces se pierden los datos del emulador. En el Sprint 12 se conservaron, pero conviene comprobarlo. Para recargarlos: alta desde el formulario, o el SQL de abajo. Con dos emuladores abiertos, exportar antes `ANDROID_SERIAL=emulator-5556` para que Gradle y adb solo usen el API 33.
 - **El primer `WebView` tarda en crearse** (inicializa Chromium). Por eso la Vista previa lo crea después del primer frame; no poner `WebView` dentro de listas ni del Detalle.
+- **`WebView` dentro de `AndroidView`: siempre con `LayoutParams` `MATCH_PARENT`.** Con el `WRAP_CONTENT` por defecto, `vh`/`dvh` valen 0 y las webs pierden el hero o salen en blanco (arreglo del 30/11).
 - **Si el emulador va lento:** la RAM y los núcleos están en `%USERPROFILE%\.android\avd\Pixel_API33.avd\config.ini` (`hw.ramSize`, `hw.cpu.ncore`). La copia anterior está en `config.ini.bak-sprint12`. Cerrar los AVD de API 37 si están abiertos.
 - **Ver la BD del emulador:** `adb shell "run-as com.yeison.studioapp sqlite3 databases/studioapp.db 'SELECT * FROM sitios;'"` (en Git Bash anteponer `MSYS_NO_PATHCONV=1`).
 - **Recargar los proyectos reales en el emulador (desde el Sprint 12, solo dominios propios `.com`/`.es`/`.org`; sin `*.vercel.app`):** guardar esto como `reales.sql`, cerrar la app (`adb shell am force-stop com.yeison.studioapp`), `adb push reales.sql /data/local/tmp/` y `adb shell "run-as com.yeison.studioapp sh -c 'sqlite3 databases/studioapp.db < /data/local/tmp/reales.sql'"`:
@@ -108,3 +109,4 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 | 2026-11-28 | Análisis de PDFs, documento maestro, Sprints 0–10 | App completa del MVP, README de entrega, pruebas en 2 AVD |
 | 2026-11-28 | Sprint 11 · Datos reales | SSL y uptime reales, migración 1→2, DNS resuelto, prueba con proyectos reales, este archivo |
 | 2026-11-30 | Sprint 12 · Rediseño visual | Skill UI/UX Pro Max, tema salvia, Panel y Detalle según `ref2`, Vista previa del hero, solo dominios propios, emulador a 4 GB |
+| 2026-11-30 | Arreglo de la Vista previa | dragocafe en blanco y yeistudio/emekicafes sin hero: causa `WRAP_CONTENT` del WebView, arreglado con `MATCH_PARENT` |

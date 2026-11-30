@@ -3,6 +3,7 @@ package com.yeison.studioapp.ui.components
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.view.MotionEvent
+import android.view.ViewGroup
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -59,6 +60,13 @@ fun WebHero(
             modifier = Modifier.fillMaxSize(),
             factory = { contexto ->
                 WebView(contexto).apply {
+                    // MATCH_PARENT, no el WRAP_CONTENT que pone AndroidView por defecto: con alto
+                    // WRAP_CONTENT, Chromium calcula las unidades de pantalla (vh, dvh) como 0 y las
+                    // secciones con height: 100dvh desaparecen (hero de yeistudio.com, dragocafe.es en blanco).
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
                     // Las webs del autor (React/Next) necesitan JavaScript para pintar el hero.
                     // Solo se cargan URLs que el propio usuario ha dado de alta.
                     settings.javaScriptEnabled = true

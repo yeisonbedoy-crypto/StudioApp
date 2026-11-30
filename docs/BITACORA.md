@@ -951,3 +951,25 @@ El autor aprobó la paleta, las formas y la tipografía, y añadió tres cosas:
 - **"¿De dónde salen los gráficos?"** De `Canvas` (`drawArc`, `drawRoundRect`, `Path` con `cubicTo`), y los datos vienen del ViewModel. La pantalla no calcula nada: `PanelUiState` trae `uptimeMedio` y `tiemposMs`, y `DetalleUiState.Exito` trae `historial` y `resumen`.
 - **"¿Cómo funciona el selector de periodo?"** `cambiarPeriodo` vuelve a consultar `historialDesde(sitioId, ahora - ventana)` y recalcula `ResumenTiempos`. El periodo se guarda en el ViewModel para no perderlo al volver de Editar.
 - **"¿Por qué el `WebView` se crea tarde?"** Por el ANR del problema 1: crear el primer `WebView` bloquea el hilo principal. Se pinta antes la pantalla con un indicador de carga.
+
+### Arreglo posterior: vistas previas en blanco o sin hero (`fix/12-vista-previa`)
+**Informe del autor:** "hay alguna vista previa que no carga y la de yeistudio empieza en la segunda sección".
+
+**Reproducción** (las 6 vistas previas en API 33): `dragocafe.es` salía **en blanco**, `yeistudio.com` empezaba en "Resultados reales" (la 2.ª sección) y, al revisarlo, `emekicafes.com` también empezaba en su 2.ª sección ("Encuentra tu café").
+
+**Diagnóstico** (con un registro temporal de la consola y de `evaluateJavascript`):
+| Dato medido en el WebView | yeistudio.com | dragocafe.es |
+|---|---|---|
+| `innerHeight` / `scrollY` | 624 / **0** (no estaba desplazada) | 624 / 0 |
+| Primera sección | clase `h-dvh`, altura calculada **0 px** | marco `.dv-frame{height:100dvh}` → página de **0 px** de alto |
+| `CSS.supports('height','100dvh')` | true | true |
+
+1. **Primera hipótesis: fallo del WebView 109 con `dvh`.** Se probó un parche JavaScript que cambiaba `dvh` por `vh` en las hojas de estilo. La traza confirmó los cambios (`cambios=2`), pero la sección **seguía midiendo 0**: también `vh` valía 0. Hipótesis descartada y parche retirado.
+2. **Causa real (de la app):** `AndroidView` crea el `WebView` con `LayoutParams` **`WRAP_CONTENT`**. Con alto `WRAP_CONTENT`, Chromium ajusta la página a su contenido y calcula las unidades de pantalla (`vh`, `dvh`, `svh`) como **0**. Las webs que dimensionan el hero con `100dvh`/`100vh` se quedan sin él.
+3. **Arreglo:** una línea en `WebHero`, `layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)`. Ahora el WebView tiene un alto fijo (el del marco) y las unidades de pantalla funcionan.
+
+![Antes y después del arreglo](capturas/comparativas/sprint12_fix_vista_previa.png)
+
+**Verificación:** las 6 webs (`yeistudio.com`, `dragocafe.es`, `emekicafes.com`, `keyroncerrajeros.es`, `cerrajeroeficaz24h.com`, `renovaexp.org`) muestran su hero en API 33.
+
+**Lección para la defensa:** al meter una `View` clásica en Compose con `AndroidView`, hay que fijar sus `LayoutParams` si la vista depende de su tamaño. Un `WebView` con `WRAP_CONTENT` no tiene alto de pantalla para la página. También: medir antes de parchear, porque la primera hipótesis, que parecía obvia, era falsa.
