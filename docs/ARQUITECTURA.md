@@ -74,7 +74,7 @@ val uiState: StateFlow<PanelUiState> =
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PanelUiState())
 ```
 - Combina 5 flujos: la lista de Room, los dos filtros, la red y "comprobando".
-- Calcula los chips (`sitiosOk`, `sitiosCaidos`, `avisosCaducidad`) y la última comprobación.
+- Calcula los contadores (`sitiosOk`, `sitiosCaidos`, `avisosCaducidad`), la última comprobación y, desde el Sprint 12, el resumen 2×2: `uptimeMedio`, `respuestaMediaMs`, `tiemposMs` (una barra por sitio) y `sslMasProximoDias`. La pantalla solo los pinta.
 - Eventos: `onBusquedaChange`, `onSoloCaidosChange`, `alternarMonitorizado`, `alternarFavorito`, `borrar`, `comprobarTodos`.
 - `comprobarTodos()`: si no hay red no hace nada; si la hay, `async` por cada sitio **monitorizado** + `awaitAll()`.
 
@@ -82,7 +82,12 @@ val uiState: StateFlow<PanelUiState> =
 ```kotlin
 sealed interface DetalleUiState {
     data object Cargando : DetalleUiState
-    data class Exito(val sitio: SitioEntity, val comprobando: Boolean = false) : DetalleUiState
+    data class Exito(
+        val sitio: SitioEntity, val comprobando: Boolean = false, val comprobaciones: Int = 0,
+        val periodo: Periodo = Periodo.DIA,                          // Sprint 12: 24 h · 7 días · 30 días
+        val historial: List<ComprobacionEntity> = emptyList(),       // gráfica
+        val resumen: ResumenTiempos? = null                          // media, mín., máx.
+    ) : DetalleUiState
     data class Error(@param:StringRes val mensaje: Int) : DetalleUiState
 }
 ```
@@ -119,6 +124,7 @@ sealed class Ruta(val path: String) {
     data object AcercaDe : Ruta("acerca_de")
     data object Detalle : Ruta("detalle/{sitioId}") { fun crearRuta(sitioId: Int) = "detalle/$sitioId" }
     data object Editar  : Ruta("editar/{sitioId}")  { fun crearRuta(sitioId: Int) = "editar/$sitioId" }
+    data object VistaPrevia : Ruta("vista_previa/{sitioId}") { fun crearRuta(sitioId: Int) = "vista_previa/$sitioId" }  // Sprint 12
 }
 ```
 
@@ -150,7 +156,9 @@ FAB o Drawer → `nuevo_sitio` → cada tecla llama a `onNombreChange…` → `f
 
 ## 7. Interfaz y recursos
 - **Todos los textos** en `res/values/strings.xml` (`tools:locale="es"`), con parámetros (`%1$s`, `%1$d`) y `plurals` (`one`/`many`/`other`). Los `contentDescription` también.
-- **Paleta** de la maqueta UT1 en `ui/theme/Color.kt`; ningún color fijo fuera del tema.
+- **Tema (Sprint 12):** paleta salvia clara y oscura en `ui/theme/Color.kt`, con contrastes WCAG ≥ 4,5:1 calculados. Los colores de estado (OK, lento, caído, sin comprobar) son semánticos y Material 3 no los trae, así que van en un `CompositionLocal` (`LocalColoresEstado`, leído con `StudioTema.estados.ok.texto`) con una versión clara y otra oscura. Formas en `Shapes` (tarjetas de 20 dp). Tipografía Outfit (títulos y cifras) y Work Sans (texto), **fuentes variables** en `res/font` con `FontVariation`. Ningún color ni tamaño de texto fijo fuera del tema.
+- **Gráficos (Sprint 12):** `ui/components/Graficos.kt` dibuja con `Canvas`, sin librerías: el arco del uptime, el anillo del SSL, las barras de ms y la gráfica de área del historial. Son decorativos para TalkBack, porque el mismo dato aparece siempre como texto; la gráfica lleva además una `contentDescription` con el número de comprobaciones y el rango de ms.
+- **Vista previa del hero (Sprint 12):** `WebHero` envuelve un `WebView` del sistema con `AndroidView`, con JavaScript activado porque las webs son React/Next y solo carga URLs que ha dado de alta el usuario. El `WebView` se crea **después del primer frame** y se destruye en `onRelease`. Motivo: la primera vez inicializa Chromium en el hilo principal y, como miniatura dentro del Detalle, provocó un ANR (> 5 s) en el emulador.
 - **Adaptabilidad:** `weight(1f)`, `verticalScroll`, `imePadding`, cabecera dentro de la `LazyColumn`, rejilla de métricas de 1 o 2 columnas según el ancho (`BoxWithConstraints`, 360 dp).
 - **Accesibilidad:** el semáforo siempre lleva texto o `contentDescription` ("Estado: Caída"); filas de Checkbox pulsables enteras (`toggleable`).
 
@@ -161,10 +169,11 @@ FAB o Drawer → `nuevo_sitio` → cada tecla llama a `onNombreChange…` → `f
 | Archivo | Tipo | Qué demuestra |
 |---|---|---|
 | `androidTest/…/SitioDaoTest` | Instrumentado (emulador) | CRUD real en Room, orden, reactividad del Flow, persistencia en archivo |
-| `androidTest/…/ComprobacionDaoTest` | Instrumentado | Conteos, purga, borrado en cascada |
+| `androidTest/…/ComprobacionDaoTest` | Instrumentado | Conteos, purga, borrado en cascada, historial por periodo ordenado (Sprint 12) |
 | `androidTest/…/MigracionTest` | Instrumentado | La migración 1→2 conserva los sitios y el esquema coincide con `2.json` |
 | `test/…/ViewModelsTest` | Unitario | Panel (resumen, filtros, reactividad), Detalle (Éxito/Error), Formulario (validar, insertar, editar), Factory |
 | `test/…/ComprobacionTest` | Unitario | Clasificación HTTP, `registrarComprobacion`, solo monitorizados, sin red, caducidad SSL, cálculo y purga del uptime |
+| `test/…/HistorialTest` (Sprint 12) | Unitario | `ResumenTiempos` (media, mín., máx., sin datos), historial por ventana, `cambiarPeriodo` (y se conserva al recargar), resumen del Panel |
 | `test/…/SitioFormStateTest` | Unitario | Reglas de validación y conversión formulario ↔ entidad |
 | `test/…/FormatosTest` | Unitario | Días hasta caducidad, umbral de 30 días, formatos de hora |
 

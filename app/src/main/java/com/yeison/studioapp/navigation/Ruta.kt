@@ -37,6 +37,11 @@ sealed class Ruta(val path: String) {
         fun crearRuta(sitioId: Int) = "editar/$sitioId"
     }
 
+    /** Vista previa del hero de la web (Sprint 12). Ruta CON argumento. */
+    data object VistaPrevia : Ruta("vista_previa/{$ARG_SITIO_ID}") {
+        fun crearRuta(sitioId: Int) = "vista_previa/$sitioId"
+    }
+
     companion object {
         /** Nombre del argumento compartido por Detalle y Editar. */
         const val ARG_SITIO_ID = "sitioId"

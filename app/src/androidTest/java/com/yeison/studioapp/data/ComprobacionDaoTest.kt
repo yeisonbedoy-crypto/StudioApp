@@ -83,4 +83,14 @@ class ComprobacionDaoTest {
 
         assertEquals(0, dao.contarDesde(sitioId, 0))
     }
+
+    @Test
+    fun historialDesde_filtraYOrdenaPorMomento() = runBlocking {
+        registrar(30, EstadoSitio.OK)
+        registrar(10, EstadoSitio.OK)
+        registrar(20, EstadoSitio.CAIDO)
+
+        assertEquals(listOf(20L, 30L), dao.historialDesde(sitioId, 15).map { it.momento })
+        assertEquals(3, dao.historialDesde(sitioId, 0).size)
+    }
 }

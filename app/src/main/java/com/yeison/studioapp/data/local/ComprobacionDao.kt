@@ -22,6 +22,13 @@ interface ComprobacionDao {
     )
     suspend fun contarRespondidasDesde(sitioId: Int, desde: Long): Int
 
+    /**
+     * Historial del sitio desde ese momento, de la más antigua a la más reciente (Sprint 12):
+     * alimenta la gráfica del Detalle y la media, el mínimo y el máximo.
+     */
+    @Query("SELECT * FROM comprobaciones WHERE sitioId = :sitioId AND momento >= :desde ORDER BY momento ASC")
+    suspend fun historialDesde(sitioId: Int, desde: Long): List<ComprobacionEntity>
+
     /** Borra el historial anterior a esa fecha: solo interesan los últimos 30 días. */
     @Query("DELETE FROM comprobaciones WHERE momento < :antes")
     suspend fun borrarAnterioresA(antes: Long)

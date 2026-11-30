@@ -1,6 +1,6 @@
 package com.yeison.studioapp.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -101,7 +100,7 @@ fun FormularioSitioScreen(
                 .fillMaxSize()
                 .imePadding()                              // el teclado no tapa el campo activo
                 .verticalScroll(rememberScrollState())     // en horizontal o en pantallas pequeñas no cabe
-                .padding(16.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Seccion(stringResource(R.string.form_seccion_sitio)) {
@@ -199,8 +198,8 @@ fun FormularioSitioScreen(
             Button(
                 onClick = viewModel::guardar,
                 enabled = f.esValido,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                shape = CircleShape,
+                modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
                 Text(stringResource(if (esEdicion) R.string.btn_guardar_cambios else R.string.btn_guardar))
             }
@@ -213,8 +212,9 @@ fun FormularioSitioScreen(
 private fun Seccion(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        // Sprint 12: sin borde y con las esquinas del tema, como el resto de tarjetas.
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(

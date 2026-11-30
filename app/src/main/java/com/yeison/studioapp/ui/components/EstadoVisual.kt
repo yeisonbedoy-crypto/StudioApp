@@ -21,30 +21,27 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yeison.studioapp.R
 import com.yeison.studioapp.data.local.EstadoSitio
-import com.yeison.studioapp.ui.theme.AmbarSuave
-import com.yeison.studioapp.ui.theme.EstadoAmbar
-import com.yeison.studioapp.ui.theme.EstadoGris
-import com.yeison.studioapp.ui.theme.EstadoRojo
-import com.yeison.studioapp.ui.theme.EstadoVerde
-import com.yeison.studioapp.ui.theme.GrisSuave
-import com.yeison.studioapp.ui.theme.RojoSuave
-import com.yeison.studioapp.ui.theme.VerdeSuave
+import com.yeison.studioapp.ui.theme.ParColor
+import com.yeison.studioapp.ui.theme.StudioTema
+
+/** Par texto/fondo del tema para cada estado (cambia solo en modo oscuro). */
+@Composable
+fun parEstado(estado: EstadoSitio): ParColor = with(StudioTema.estados) {
+    when (estado) {
+        EstadoSitio.OK -> ok
+        EstadoSitio.LENTO -> lento
+        EstadoSitio.CAIDO -> caido
+        EstadoSitio.DESCONOCIDO -> desconocido
+    }
+}
 
 /** Color del semáforo para cada estado. */
-fun colorEstado(estado: EstadoSitio): Color = when (estado) {
-    EstadoSitio.OK -> EstadoVerde
-    EstadoSitio.LENTO -> EstadoAmbar
-    EstadoSitio.CAIDO -> EstadoRojo
-    EstadoSitio.DESCONOCIDO -> EstadoGris
-}
+@Composable
+fun colorEstado(estado: EstadoSitio): Color = parEstado(estado).texto
 
 /** Fondo suave a juego con el color del estado (etiquetas tipo "Caída"). */
-fun fondoEstado(estado: EstadoSitio): Color = when (estado) {
-    EstadoSitio.OK -> VerdeSuave
-    EstadoSitio.LENTO -> AmbarSuave
-    EstadoSitio.CAIDO -> RojoSuave
-    EstadoSitio.DESCONOCIDO -> GrisSuave
-}
+@Composable
+fun fondoEstado(estado: EstadoSitio): Color = parEstado(estado).fondo
 
 /** Texto del estado (en strings.xml). */
 @StringRes
@@ -83,20 +80,5 @@ fun EtiquetaEstado(estado: EstadoSitio) {
             .clip(RoundedCornerShape(50))
             .background(fondoEstado(estado))
             .padding(horizontal = 10.dp, vertical = 4.dp)
-    )
-}
-
-/** Chip de resumen con fondo suave ("4 OK", "1 caída", "1 aviso SSL"). */
-@Composable
-fun ChipResumen(texto: String, colorTexto: Color, colorFondo: Color) {
-    Text(
-        text = texto,
-        color = colorTexto,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(colorFondo)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
     )
 }

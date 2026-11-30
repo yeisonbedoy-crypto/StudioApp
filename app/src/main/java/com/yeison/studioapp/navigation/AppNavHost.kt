@@ -19,6 +19,7 @@ import com.yeison.studioapp.ui.screens.AcercaDeScreen
 import com.yeison.studioapp.ui.screens.DetalleSitioScreen
 import com.yeison.studioapp.ui.screens.FormularioSitioScreen
 import com.yeison.studioapp.ui.screens.PanelScreen
+import com.yeison.studioapp.ui.screens.VistaPreviaScreen
 import com.yeison.studioapp.viewmodel.AppViewModelFactory
 import com.yeison.studioapp.viewmodel.DetalleSitioViewModel
 import com.yeison.studioapp.viewmodel.SitioFormViewModel
@@ -94,8 +95,18 @@ fun AppNavHost(
                     sitioId = sitioId,
                     viewModel = vm,
                     onVolver = { navController.popBackStack() },
-                    onEditar = { navController.navigate(Ruta.Editar.crearRuta(sitioId)) }
+                    onEditar = { navController.navigate(Ruta.Editar.crearRuta(sitioId)) },
+                    onVistaPrevia = { navController.navigate(Ruta.VistaPrevia.crearRuta(sitioId)) }
                 )
+            }
+
+            composable(
+                route = Ruta.VistaPrevia.path,
+                arguments = listOf(navArgument(Ruta.ARG_SITIO_ID) { type = NavType.IntType })
+            ) { backStackEntry ->
+                val sitioId = backStackEntry.arguments?.getInt(Ruta.ARG_SITIO_ID) ?: return@composable
+                val vm: DetalleSitioViewModel = viewModel(factory = factory)
+                VistaPreviaScreen(sitioId = sitioId, viewModel = vm, onVolver = { navController.popBackStack() })
             }
 
             composable(Ruta.NuevoSitio.path) {

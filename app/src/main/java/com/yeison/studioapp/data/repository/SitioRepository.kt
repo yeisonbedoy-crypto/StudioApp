@@ -44,6 +44,13 @@ class SitioRepository(
     suspend fun contarComprobaciones(id: Int, ahora: Long = System.currentTimeMillis()): Int =
         comprobacionDao.contarDesde(id, ahora - VENTANA_UPTIME_MS)
 
+    /** Comprobaciones del sitio en la ventana indicada (24 h, 7 días o 30 días), en orden. */
+    suspend fun historial(
+        id: Int,
+        ventanaMs: Long,
+        ahora: Long = System.currentTimeMillis()
+    ): List<ComprobacionEntity> = comprobacionDao.historialDesde(id, ahora - ventanaMs)
+
     /**
      * Guarda el resultado de una comprobación.
      *

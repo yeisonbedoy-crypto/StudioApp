@@ -788,3 +788,166 @@ En el Sprint 7 el emulador **Pixel 7 API 33** no resolvía nombres de dominio y 
 - **¿Por qué una transacción?** Insertar en el historial y actualizar el sitio son dos escrituras: si la segunda fallara, el uptime no cuadraría con el historial. `withTransaction` garantiza todo o nada.
 - **SSL sin petición extra:** el certificado ya llega en el *handshake* TLS de la propia comprobación; solo se lee su `notAfter`.
 
+
+---
+
+## Sprint 12 · Rediseño visual
+
+**Fecha:** 2026-11-30 (plan e implementación) · **Rama:** `sprint/12-diseno-visual` · **Criterios de la rúbrica:** 3 (interfaz Compose y Material 3) y 5 (uso responsable de la IA)
+
+### Por qué
+La app funciona y usa datos reales, pero su aspecto sigue siendo el Material 3 por defecto con la paleta azul de la maqueta de la UT1. El autor quiere una presentación visual propia y distinta. Para no improvisar el diseño, este sprint usa una **skill de diseño para Claude Code** y una imagen de referencia.
+
+### Investigación: qué skill usar
+Estrellas consultadas el 2026-11-30 en la API de GitHub:
+
+| Skill | ★ | ¿Sirve para Jetpack Compose? | Conclusión |
+|---|---|---|---|
+| **UI/UX Pro Max** (`nextlevelbuilder/ui-ux-pro-max-skill`, MIT) | 156k | ✅ Guías específicas `--stack jetpack-compose` | **Elegida.** Es la skill independiente con más estrellas, y su buscador local de estilos, paletas, tipografías y reglas de UX funciona sin conexión |
+| frontend-design (`anthropics/skills`) | 202k* | ❌ Pensada para web | *Las estrellas son de todo el repositorio de Anthropic, no de esta skill |
+| Taste Skill (`Leonxlnx/taste-skill`) | 124k | ❌ React, Vue, Tailwind… | Solo web |
+| Impeccable (`pbakaus/impeccable`, Apache-2.0) | 119k | ✅ Con `Platform: android` revisa el código Compose | Posible revisión final del diseño |
+| material-3-skill (`hamen`) | 1,6k | ✅ Solo Compose | Muy específica, pero con poca comunidad |
+
+**Instalación:** la skill se copió en `StudioApp/.claude/skills/ui-ux-pro-max/` (a nivel de proyecto y versionada, para que quede trazable), junto con su licencia MIT y sin la carpeta de tests. Antes se revisaron sus scripts: son Python sin dependencias y no se conectan a internet. **No añade ninguna dependencia a la app**: es una herramienta para el desarrollo, no código que se compile.
+
+### Referencia visual
+![Referencia 1](capturas/referencias/ref1.jpg)
+
+De la referencia (`ref1`) se toma lo siguiente:
+- Fondo gris cálido claro.
+- Tarjetas blancas muy redondeadas, sin borde y con una sombra mínima.
+- **Acento verde salvia**, con una tarjeta destacada rellena de ese color.
+- **Rejilla tipo *bento*** de métricas, con cifras grandes y su etiqueta pequeña encima.
+- Mini gráficas (*sparklines*) y un **indicador semicircular** de porcentaje.
+- Saludo personal en la cabecera ("Hello, …") y chips pequeños de variación (+2,45 %).
+
+### Qué propuso la skill
+1. `--design-system` con la consulta general **no encajó**: proponía un tema oscuro con *glassmorphism* y estructura de landing page. Su propio protocolo dice que, si el resultado no corresponde, se repita la búsqueda por dominio.
+2. Búsquedas por dominio:
+   - `--domain style`: **Bento Box Grid** (tarjetas modulares de varios tamaños, radio 16–24, fondo neutro, sombras muy suaves) y Soft UI.
+   - `--domain color`: perfil **"Sage neutral"** (fondo `#F5F5F0`, tarjeta blanca).
+   - `--domain typography`: pareja **Outfit + Work Sans** ("Geometric Modern").
+   - `--stack jetpack-compose`: colores siempre desde `colorScheme`, textos desde `MaterialTheme.typography`, tokens centralizados en el tema y nada fijo en los componentes.
+
+### Sistema de diseño propuesto
+Contrastes calculados con la fórmula WCAG; todos son ≥ 4,5 : 1.
+
+| Token | Claro | Uso | Contraste |
+|---|---|---|---|
+| `background` | `#EEEDE8` | Fondo gris cálido | — |
+| `surface` | `#FFFFFF` | Tarjetas | — |
+| `primary` | `#4E7360` (salvia) | Botones, tarjeta destacada, FAB | 5,32 con blanco |
+| `primaryContainer` / `on…` | `#DCE7DF` / `#23402F` | Chips y elemento seleccionado del menú | 8,96 |
+| `onBackground` | `#1C1F1D` | Texto principal | 14,18 |
+| `onSurfaceVariant` | `#626763` | Texto secundario | 4,92 sobre el fondo |
+| OK (texto / fondo) | `#2F6B47` / `#E3EEE6` | Estado y chip | 5,32 |
+| Lento | `#8A4B06` / `#F8EBD3` | | 5,77 |
+| Caído | `#A3261B` / `#FBE4E1` | | 6,06 |
+
+- **Formas:** tarjetas de 20 dp, botones y chips de 12 dp, sin borde. La separación la dan el fondo y una elevación mínima.
+- **Tipografía:** Outfit para títulos y cifras, y Work Sans para el texto, empaquetadas en `res/font` (licencia OFL, sin descargar nada en tiempo de ejecución).
+- **Modo oscuro:** la misma familia de colores sobre `#1A1D1B` (salvia claro `#9CC3AA`, contraste 8,74).
+
+### Cambios por pantalla
+- **Panel:**
+  - Cabecera con saludo ("Hola, Yeison" y "N proyectos monitorizados").
+  - Una fila *bento* de resumen: una tarjeta salvia con el **uptime medio** y tarjetas blancas para OK, caídos y avisos SSL, que sustituyen a los chips actuales.
+  - Tarjetas de sitio con el nuevo estilo.
+- **Detalle:**
+  - **Indicador semicircular** con el uptime de 30 días, dibujado con `Canvas`.
+  - Métricas en rejilla *bento*.
+  - **Mini gráfica** con los ms de las últimas comprobaciones, que ya están en la tabla `comprobaciones`. Haría falta una consulta nueva en el DAO.
+- **Formulario y Acerca de:** campos y botones con las nuevas formas y colores. La estructura no cambia.
+- **Drawer:** el elemento seleccionado se marca con `primaryContainer` salvia.
+
+### Ampliación del plan (2026-11-30, tras aprobar la propuesta)
+El autor aprobó la paleta, las formas y la tipografía, y añadió tres cosas:
+
+**1. Segunda referencia (`ref2`), una interfaz móvil.** El autor la ve "muy simple y muy genérica", así que no se copia tal cual: se toma su **estructura** y se adapta a la paleta salvia ya aprobada.
+
+![Referencia 2](capturas/referencias/ref2.jpg)
+
+| En `ref2` | En StudioApp |
+|---|---|
+| Título grande en dos líneas y botones redondos en vez de barra superior | Panel: "Tus proyectos", con ☰ y ↻ como botones circulares |
+| Tarjeta "Upcoming appointment" | Tarjeta "Última comprobación · hace N min" |
+| Rejilla 2×2 de fichas con su mini gráfica (unas rellenas de color, otras neutras) | Resumen con **datos reales**: uptime medio (rellena de salvia, con arco), respuesta media (barras con los ms de cada sitio), sitios caídos y el SSL que caduca antes (anillo). No se dibujan ondas decorativas que no salgan de datos |
+| Detalle: cifra enorme y pastilla "Normal" | Detalle: los **ms** de la última comprobación en grande y una pastilla con el estado |
+| Gráfica de área con marcador y etiqueta | Gráfica de los ms del **historial real** (tabla `comprobaciones`), con la última comprobación marcada |
+| Average · Minimum · Maximum | Media · mínimo · máximo de los ms del periodo |
+| Selector Hourly / Daily / Monthly / Yearly | `SegmentedButton` 24 h · 7 días · 30 días (la ventana del uptime) |
+
+**2. Pantalla "Vista previa" (hero de cada web).** Es una pantalla pequeña que carga la web en un `WebView` del sistema, sin librerías nuevas, para ver la parte superior de la página (el *hero*). Se abre desde el Detalle, donde también aparece una miniatura que no reacciona a toques, y tiene un botón "Abrir en el navegador". Se descartan los servicios externos de capturas de pantalla porque necesitan una API key y envían las URL a un tercero.
+
+**3. Solo dominios propios.** En la app se dejan los proyectos publicados en dominio propio (`.com`, `.es`, `.org`) y se quitan los subdominios públicos `*.vercel.app`. Quedan **6 proyectos**: `yeistudio.com` (propio), `emekicafes.com`, `dragocafe.es`, `keyroncerrajeros.es`, `cerrajeroeficaz24h.com` y `renovaexp.org`, que el autor añadió durante la sesión. Se hace en los datos del emulador y en el SQL de recarga de `ESTADO.md`. La validación del formulario no cambia.
+
+### Plan de commits
+1. `docs: plan del Sprint 12 e instalación de la skill UI/UX Pro Max` ✅
+2. `feat(tema): paleta salvia, formas y tipografía Outfit/Work Sans` ✅
+3. `feat(datos): historial por periodo y resumen del Panel` + tests
+4. `feat(ui): Panel con cabecera grande y resumen 2×2 (ref2)`
+5. `feat(ui): Detalle con gráfica del historial, media/mín./máx. y selector de periodo`
+6. `feat(ui): pantalla Vista previa del hero con WebView`
+7. `style(ui): Formulario, Drawer y Acerca de con el nuevo tema`
+8. `docs: capturas antes/después, README, AI log y ESTADO`
+
+### Definition of Done del sprint
+- [x] Ningún color ni tamaño de texto fijo en los componentes: todo sale de `MaterialTheme` o de `StudioTema.estados`.
+- [x] Contraste ≥ 4,5 : 1 en claro y en oscuro, y estados siempre con texto, no solo con color.
+- [x] Capturas antes y después del Panel, el Detalle y el Formulario en **API 33**. *(API 26: pendiente, ver ESTADO.md.)*
+- [x] Tests en verde (**40** unitarios y **13** instrumentados en API 33) y Lint sin errores.
+
+### Qué se hizo (commits)
+| Commit | Contenido |
+|---|---|
+| `docs: plan del Sprint 12 e instalación de la skill UI/UX Pro Max` | Investigación de skills, skill en `.claude/skills/`, referencia `ref1` y propuesta de diseño |
+| `feat(tema): paleta salvia, formas y tipografía Outfit/Work Sans` | `Color.kt`, `Theme.kt` (`Shapes`, `LocalColoresEstado`), `Type.kt` con fuentes variables; los componentes dejan de usar constantes de color globales |
+| `docs: ampliación del plan…` | `ref2`, vista previa del hero, solo dominios propios |
+| `feat(datos): historial por periodo y resumen del Panel` | `ComprobacionDao.historialDesde`, `Periodo`, `ResumenTiempos`, `cambiarPeriodo`, campos nuevos de `PanelUiState`; `HistorialTest` (6) y un test instrumentado |
+| `feat(ui): Panel con cabecera grande y resumen 2x2 (ref2)` | `BotonCircular`, `FichaResumen`, `Graficos.kt` (arco, anillo, barras), `FilterChip`, tarjetas sin borde |
+| `feat(ui): Detalle con gráfica del historial…` | Cifra grande + pastilla, `GraficaArea`, media/mín./máx., `SegmentedButton` |
+| `feat(ui): pantalla Vista previa del hero con WebView` | Ruta `vista_previa/{sitioId}`, `WebHero`, `VistaPreviaScreen`, tarjeta en el Detalle |
+| `style(ui): Formulario, Drawer y Acerca de…` | Secciones sin borde y botón tipo píldora |
+| `chore: limpiar textos y ChipResumen sin uso…` | 17 textos sin uso fuera (aviso `UnusedResources` de Lint) y comparativas |
+
+### Decisiones
+- **La paleta de `ref2` (lima) no se usa;** se adapta su estructura a la paleta salvia ya aprobada. El autor la consideraba "muy simple y muy genérica".
+- **Ningún gráfico decorativo sin datos.** `ref2` dibuja ondas de ejemplo. Aquí cada gráfico sale de un dato real del ViewModel: uptime medio, ms por sitio, estado por sitio, días de SSL e historial de `comprobaciones`.
+- **Sin librerías nuevas.** Los gráficos se dibujan con `Canvas` y el rayo es un vector propio, para no añadir `material-icons-extended`. La vista previa usa el `WebView` del sistema y no un servicio de capturas, que pediría API key y enviaría las URL a un tercero.
+- **`OutlinedTextField` y el Checkbox "Monitorizado" se mantienen** porque los cita la rúbrica. Solo "Solo caídos" pasa a `FilterChip`.
+- **El Detalle deja de repetir** estado y última respuesta en la rejilla: ya están arriba, en grande.
+- **Colores de estado en un `CompositionLocal`**, porque Material 3 no tiene roles semánticos para ok/lento/caído y antes no cambiaban en modo oscuro.
+
+### Verificación (Pixel 7 API 33, 4 GB de RAM)
+![Antes y después](capturas/comparativas/sprint12_antes_despues_panel_detalle.png)
+
+![Vista previa, formulario y modo oscuro](capturas/comparativas/sprint12_nuevo.png)
+
+| Prueba | Resultado |
+|---|---|
+| Panel con los 6 dominios propios tras dos comprobaciones | ✅ Uptime medio 100 %, respuesta media 220 ms, 6/6 responden, SSL más próximo 42 días |
+| Detalle de `emekicafes.com`: gráfica de 24 h y media/mín./máx. | ✅ 975 / 182 / 1768 ms (la 1.ª comprobación es en frío) |
+| Selector 24 h · 7 días · 30 días | ✅ Recarga el historial (cubierto también por `HistorialTest`) |
+| Vista previa de `keyroncerrajeros.es` | ✅ Hero real cargado, sin ANR; "Abrir en el navegador" |
+| Modo oscuro (`cmd uimode night yes`) | ✅ Panel y Detalle legibles con la paleta salvia clara |
+| Unitarios | ✅ **40/40** (antes 34) |
+| Instrumentados en API 33 | ✅ **13/13** (`ComprobacionDaoTest` 5, `MigracionTest` 1, `SitioDaoTest` 7) |
+| Lint | ✅ 0 errores (solo avisos de versiones nuevas, decisión del Sprint 8) |
+
+| Formulario | Drawer | Acerca de | Detalle (parte inferior) |
+|---|---|---|---|
+| ![](capturas/app/sprint12_api33_formulario.png) | ![](capturas/app/sprint12_api33_drawer.png) | ![](capturas/app/sprint12_api33_acerca_de.png) | ![](capturas/app/sprint12_api33_detalle_inferior.png) |
+
+### Problemas encontrados
+1. **ANR al abrir el Detalle con una miniatura `WebView`.** El logcat mostró "Input dispatching timed out… Waited 5004ms": el primer `WebView` de la app inicializa Chromium en el hilo principal. Se quitó la miniatura del Detalle, que ahora tiene una tarjeta que abre la Vista previa, y en la Vista previa el `WebView` se crea después del primer frame. Después: sin ANR.
+2. **Título "Tus proyectos" partido en "proyecto / s"** porque la tarjeta de la última comprobación era demasiado ancha. Ahora es más estrecha (`widthIn(max = 150.dp)`), con la hora arriba y el "hace…" debajo.
+3. **Emulador lento y "System UI isn't responding".** El AVD tenía 2 GB de RAM y había otro emulador abierto. Por petición del autor se subió a **4 GB de RAM, 4 núcleos y GPU `host`** (`config.ini`, con copia de seguridad `config.ini.bak-sprint12`).
+4. `FontVariation` sigue marcada como experimental en Compose: se añadió `@OptIn(ExperimentalTextApi::class)`. Funciona desde API 26.
+5. La primera compilación falló al guardar la caché de configuración de Gradle (`JdkImageInput`). Se compiló con `--no-configuration-cache`; el código no tenía nada que ver.
+
+### Cómo explicarlo en la defensa
+- **"¿Por qué un `CompositionLocal` para los colores de estado?"** `MaterialTheme.colorScheme` no tiene "ok/lento/caído". Con `staticCompositionLocalOf` el tema da una versión clara o una oscura, y los componentes la leen igual que `MaterialTheme`. Antes eran constantes y en modo oscuro no cambiaban.
+- **"¿De dónde salen los gráficos?"** De `Canvas` (`drawArc`, `drawRoundRect`, `Path` con `cubicTo`), y los datos vienen del ViewModel. La pantalla no calcula nada: `PanelUiState` trae `uptimeMedio` y `tiemposMs`, y `DetalleUiState.Exito` trae `historial` y `resumen`.
+- **"¿Cómo funciona el selector de periodo?"** `cambiarPeriodo` vuelve a consultar `historialDesde(sitioId, ahora - ventana)` y recalcula `ResumenTiempos`. El periodo se guarda en el ViewModel para no perderlo al volver de Editar.
+- **"¿Por qué el `WebView` se crea tarde?"** Por el ANR del problema 1: crear el primer `WebView` bloquea el hilo principal. Se pinta antes la pantalla con un indicador de carga.
