@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yeison.studioapp.R
+import com.yeison.studioapp.data.local.AnalisisEntity
 import com.yeison.studioapp.data.local.ComprobacionEntity
 import com.yeison.studioapp.data.local.SitioEntity
 import com.yeison.studioapp.data.network.ComprobadorSitio
@@ -37,6 +38,7 @@ sealed interface DetalleUiState {
      * @property periodo ventana elegida en el selector 24 h · 7 días · 30 días (Sprint 12).
      * @property historial comprobaciones de ese periodo, de la más antigua a la más reciente (gráfica).
      * @property resumen media, mínimo y máximo de los ms del periodo; null si no hay datos.
+     * @property analisis último análisis de salud web (Sprint 13); null si aún no se ha analizado.
      */
     data class Exito(
         val sitio: SitioEntity,
@@ -44,7 +46,8 @@ sealed interface DetalleUiState {
         val comprobaciones: Int = 0,
         val periodo: Periodo = Periodo.DIA,
         val historial: List<ComprobacionEntity> = emptyList(),
-        val resumen: ResumenTiempos? = null
+        val resumen: ResumenTiempos? = null,
+        val analisis: AnalisisEntity? = null
     ) : DetalleUiState
 
     /**
@@ -133,13 +136,15 @@ class DetalleSitioViewModel(
     private suspend fun exito(sitio: SitioEntity, periodo: Periodo, comprobando: Boolean = false): DetalleUiState.Exito {
         val historial = withContext(ioDispatcher) { repository.historial(sitio.id, periodo.ventanaMs) }
         val n = withContext(ioDispatcher) { repository.contarComprobaciones(sitio.id) }
+        val analisis = withContext(ioDispatcher) { repository.obtenerAnalisis(sitio.id) }
         return DetalleUiState.Exito(
             sitio = sitio,
             comprobando = comprobando,
             comprobaciones = n,
             periodo = periodo,
             historial = historial,
-            resumen = ResumenTiempos.de(historial)
+            resumen = ResumenTiempos.de(historial),
+            analisis = analisis
         )
     }
 }

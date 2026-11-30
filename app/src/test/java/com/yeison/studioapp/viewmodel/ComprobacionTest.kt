@@ -1,5 +1,6 @@
 package com.yeison.studioapp.viewmodel
 
+import com.yeison.studioapp.data.local.AnalisisEntity
 import com.yeison.studioapp.data.local.EstadoSitio
 import com.yeison.studioapp.data.local.SitioEntity
 import com.yeison.studioapp.data.network.HttpComprobadorSitio
@@ -29,13 +30,14 @@ class ComprobacionTest {
 
     private lateinit var repo: SitioRepository
     private val historial = FakeComprobacionDao()
+    private val analisis = FakeAnalisisDao()
     private val red = FakeConectividad()
     private val comprobador = FakeComprobador()
 
     @Before
     fun preparar() = runTest {
         val dao = FakeSitioDao()
-        repo = SitioRepository(dao, historial)
+        repo = SitioRepository(dao, historial, analisis)
         dao.insertar(SitioEntity(nombre = "uno.com", url = "https://uno.com", monitorizado = true))
         dao.insertar(SitioEntity(nombre = "dos.com", url = "https://dos.com", monitorizado = true))
         dao.insertar(SitioEntity(nombre = "pausado.com", url = "https://pausado.com", monitorizado = false))
@@ -183,4 +185,53 @@ class ComprobacionTest {
         assertTrue(comprobador.comprobadas.isEmpty())
         assertEquals(EstadoSitio.DESCONOCIDO, repo.obtenerPorId(1)!!.estado)
     }
+
+    // ---------- Sprint 13: salud web ----------
+
+    @Test
+    fun registrarComprobacion_guardaElAnalisisYSeSustituye() = runTest {
+        val primero = AnalisisEntity(titulo = "Antes", tecnologias = "Astro")
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 90, analisis = primero), ahora = 10L)
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 95, analisis = primero.copy(titulo = "Después")), ahora = 20L)
+
+        val guardado = repo.obtenerAnalisis(1)!!
+        assertEquals(1, guardado.sitioId)          // el repositorio pone el id del sitio
+        assertEquals(20L, guardado.momento)        // y la hora de la comprobación
+        assertEquals("Después", guardado.titulo)
+        assertEquals(1, analisis.porSitio.value.size)
+    }
+
+    @Test
+    fun registrarComprobacion_sinAnalisis_conservaElAnterior() = runTest {
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.OK, 90, analisis = AnalisisEntity(titulo = "Uno")))
+        repo.registrarComprobacion(1, ResultadoComprobacion(EstadoSitio.CAIDO, null))   // caído: no hay HTML
+        assertEquals("Uno", repo.obtenerAnalisis(1)!!.titulo)
+    }
+
+    @Test
+    fun panel_saludMediaYAvisos() = runTest {
+        val perfecto = AnalisisEntity(
+            titulo = "Ok", tieneDescripcion = true, tieneOgImagen = true, tiposSchema = "Store",
+            tieneRobots = true, tieneSitemap = true, redirigeHttps = true, idioma = "es", tieneViewport = true,
+            cabecerasSeguridad = "strict-transport-security,content-security-policy,x-frame-options," +
+                "x-content-type-options,referrer-policy,permissions-policy"
+        )
+        analisis.guardar(perfecto.copy(sitioId = 1))                      // 100, sin problemas
+        analisis.guardar(perfecto.copy(sitioId = 2, titulo = null))       // 85, 1 problema (sin título)
+        val vm = SitiosViewModel(repo, comprobador, red)
+        backgroundScope.launch(mainRule.dispatcher) { vm.uiState.collect {} }
+
+        assertEquals(93, vm.uiState.value.saludMedia)                     // (100 + 85) / 2 = 92,5 → 93
+        assertEquals(1, vm.uiState.value.avisosSalud)
+        assertEquals(2, vm.uiState.value.puntuacionesSalud.size)
+    }
+
+    @Test
+    fun detalle_cargaElAnalisis() = runTest {
+        analisis.guardar(AnalisisEntity(sitioId = 1, hosting = "Vercel"))
+        val vm = DetalleSitioViewModel(repo, comprobador, red, ioDispatcher = mainRule.dispatcher)
+        vm.cargarDetalle(1)
+        assertEquals("Vercel", (vm.uiState.value as DetalleUiState.Exito).analisis!!.hosting)
+    }
 }
+

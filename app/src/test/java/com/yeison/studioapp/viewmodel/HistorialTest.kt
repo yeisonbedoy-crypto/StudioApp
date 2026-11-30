@@ -24,7 +24,7 @@ class HistorialTest {
 
     private val sitios = FakeSitioDao()
     private val historial = FakeComprobacionDao()
-    private val repo = SitioRepository(sitios, historial)
+    private val repo = SitioRepository(sitios, historial, FakeAnalisisDao())
     private val ahora = System.currentTimeMillis()
 
     private fun comprobacion(haceMs: Long, ms: Int?, estado: EstadoSitio = EstadoSitio.OK) =

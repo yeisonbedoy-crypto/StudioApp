@@ -1,5 +1,7 @@
 package com.yeison.studioapp.data.repository
 
+import com.yeison.studioapp.data.local.AnalisisDao
+import com.yeison.studioapp.data.local.AnalisisEntity
 import com.yeison.studioapp.data.local.ComprobacionDao
 import com.yeison.studioapp.data.local.ComprobacionEntity
 import com.yeison.studioapp.data.local.SitioDao
@@ -25,6 +27,7 @@ typealias Transaccion = suspend (bloque: suspend () -> Unit) -> Unit
 class SitioRepository(
     private val sitioDao: SitioDao,
     private val comprobacionDao: ComprobacionDao,
+    private val analisisDao: AnalisisDao,
     private val transaccion: Transaccion = { bloque -> bloque() }
 ) {
 
@@ -32,6 +35,11 @@ class SitioRepository(
     val sitios: Flow<List<SitioEntity>> = sitioDao.observarTodos()
 
     suspend fun obtenerPorId(id: Int): SitioEntity? = sitioDao.obtenerPorId(id)
+
+    /** Último análisis de salud web de todos los sitios (Sprint 13), reactivo. */
+    val analisis: Flow<List<AnalisisEntity>> = analisisDao.observarTodos()
+
+    suspend fun obtenerAnalisis(id: Int): AnalisisEntity? = analisisDao.obtener(id)
 
     suspend fun insertar(sitio: SitioEntity): Long = sitioDao.insertar(sitio)
 
@@ -97,6 +105,8 @@ class SitioRepository(
                 uptime30d = uptime ?: actual.uptime30d
             )
             sitioDao.actualizar(nuevo)
+            // Sprint 13: el análisis va en la misma transacción. Si no se pudo analizar, se conserva el anterior.
+            resultado.analisis?.let { analisisDao.guardar(it.copy(sitioId = id, momento = ahora)) }
             actualizado = nuevo
         }
         return actualizado

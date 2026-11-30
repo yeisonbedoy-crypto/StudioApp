@@ -2,10 +2,13 @@ package com.yeison.studioapp.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yeison.studioapp.data.local.AnalisisEntity
 import com.yeison.studioapp.data.local.EstadoSitio
 import com.yeison.studioapp.data.local.SitioEntity
 import com.yeison.studioapp.data.network.ComprobadorSitio
 import com.yeison.studioapp.data.network.Conectividad
+import com.yeison.studioapp.data.network.Salud
+import com.yeison.studioapp.data.network.SaludWeb
 import com.yeison.studioapp.data.repository.SitioRepository
 import com.yeison.studioapp.util.Formatos
 import kotlinx.coroutines.async
@@ -33,6 +36,9 @@ import kotlinx.coroutines.launch
  * @property respuestaMediaMs media de los ms de los sitios que respondieron en su última comprobación.
  * @property tiemposMs ms de cada sitio con dato, en el orden de la lista: las barras de la ficha.
  * @property sslMasProximoDias días hasta la caducidad SSL más cercana; null si ningún sitio la tiene.
+ * @property saludMedia nota media de salud web (0-100) de los sitios analizados (Sprint 13).
+ * @property avisosSalud número total de problemas de salud web entre todos los sitios.
+ * @property puntuacionesSalud nota de cada sitio analizado, en el orden de la lista (barras de la ficha).
  */
 data class PanelUiState(
     val sitios: List<SitioEntity> = emptyList(),
@@ -48,7 +54,10 @@ data class PanelUiState(
     val uptimeMedio: Double? = null,
     val respuestaMediaMs: Int? = null,
     val tiemposMs: List<Int> = emptyList(),
-    val sslMasProximoDias: Int? = null
+    val sslMasProximoDias: Int? = null,
+    val saludMedia: Int? = null,
+    val avisosSalud: Int = 0,
+    val puntuacionesSalud: List<Int> = emptyList()
 )
 
 /**
@@ -75,7 +84,12 @@ class SitiosViewModel(
         conectividad.hayConexion.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     val uiState: StateFlow<PanelUiState> =
-        combine(repository.sitios, busqueda, soloCaidos, hayConexion, comprobando) { lista, texto, caidos, red, comp ->
+        // combine admite como mucho 5 flujos con tipos distintos: sitios y análisis se juntan antes en un Pair.
+        combine(
+            combine(repository.sitios, repository.analisis, ::Pair),
+            busqueda, soloCaidos, hayConexion, comprobando
+        ) { (lista, analisis), texto, caidos, red, comp ->
+            val salud = saludEnOrden(lista, analisis)
             PanelUiState(
                 sitios = lista
                     .filter { it.nombre.contains(texto.trim(), ignoreCase = true) }
@@ -94,7 +108,10 @@ class SitiosViewModel(
                 uptimeMedio = lista.mapNotNull { it.uptime30d }.takeIf { it.isNotEmpty() }?.average(),
                 respuestaMediaMs = respondidos(lista).takeIf { it.isNotEmpty() }?.let { Math.round(it.average()).toInt() },
                 tiemposMs = respondidos(lista),
-                sslMasProximoDias = lista.mapNotNull { it.sslCaducaEpochDay }.minOrNull()?.let { Formatos.diasHasta(it) }
+                sslMasProximoDias = lista.mapNotNull { it.sslCaducaEpochDay }.minOrNull()?.let { Formatos.diasHasta(it) },
+                saludMedia = salud.takeIf { it.isNotEmpty() }?.let { s -> Math.round(s.map { it.puntuacion }.average()).toInt() },
+                avisosSalud = salud.sumOf { it.problemas.size },
+                puntuacionesSalud = salud.map { it.puntuacion }
             )
         }.stateIn(
             scope = viewModelScope,
@@ -103,6 +120,12 @@ class SitiosViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = PanelUiState()
         )
+
+    /** Salud de cada sitio que tiene análisis, en el mismo orden que la lista de sitios. */
+    private fun saludEnOrden(lista: List<SitioEntity>, analisis: List<AnalisisEntity>): List<Salud> {
+        val porSitio = analisis.associateBy { it.sitioId }
+        return lista.mapNotNull { porSitio[it.id] }.map(SaludWeb::evaluar)
+    }
 
     /** ms de los sitios que respondieron (los caídos no tienen tiempo). */
     private fun respondidos(lista: List<SitioEntity>): List<Int> =
