@@ -20,7 +20,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -84,7 +87,8 @@ fun DetalleSitioScreen(
     sitioId: Int,
     viewModel: DetalleSitioViewModel,
     onVolver: () -> Unit,
-    onEditar: () -> Unit
+    onEditar: () -> Unit,
+    onVistaPrevia: () -> Unit
 ) {
     // Se ejecuta al entrar en la pantalla (también al volver de Editar) y si cambia sitioId.
     LaunchedEffect(sitioId) { viewModel.cargarDetalle(sitioId) }
@@ -111,6 +115,7 @@ fun DetalleSitioScreen(
                     hayConexion = hayConexion,
                     onVolver = onVolver,
                     onEditar = onEditar,
+                    onVistaPrevia = onVistaPrevia,
                     onReintentar = viewModel::reintentarComprobacion,
                     onPeriodo = viewModel::cambiarPeriodo
                 )
@@ -125,6 +130,7 @@ private fun ContenidoDetalle(
     hayConexion: Boolean,
     onVolver: () -> Unit,
     onEditar: () -> Unit,
+    onVistaPrevia: () -> Unit,
     onReintentar: () -> Unit,
     onPeriodo: (Periodo) -> Unit
 ) {
@@ -165,6 +171,7 @@ private fun ContenidoDetalle(
                 Text(stringResource(R.string.btn_reintentar), fontWeight = FontWeight.SemiBold)
             }
         }
+        TarjetaVistaPrevia(onVistaPrevia)
         RejillaMetricas(sitio, estado.comprobaciones)
         AvisoDatos(sitio, hayConexion)
         Informacion(sitio)
@@ -316,6 +323,39 @@ private fun SelectorPeriodo(actual: Periodo, onPeriodo: (Periodo) -> Unit) {
             ) {
                 Text(stringResource(periodo.etiqueta))
             }
+        }
+    }
+}
+
+/**
+ * Acceso a la "Vista previa" del hero (Sprint 12). No carga la web aquí: el primer WebView de la app
+ * inicializa Chromium en el hilo principal y, dentro del Detalle, llegó a bloquear la pantalla
+ * más de 5 s en el emulador (ANR). La web se carga solo en su propia pantalla.
+ */
+@Composable
+private fun TarjetaVistaPrevia(onVistaPrevia: () -> Unit) {
+    Card(
+        onClick = onVistaPrevia,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Icon(Icons.Default.Home, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(stringResource(R.string.titulo_vista_previa), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.vista_tarjeta),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
         }
     }
 }

@@ -229,4 +229,11 @@ proyectos</string>
         <item quantity="many">Gráfica con %1$d comprobaciones, entre %2$d y %3$d ms</item>
         <item quantity="other">Gráfica con %1$d comprobaciones, entre %2$d y %3$d ms</item>
     </plurals>
+
+    <!-- Sprint 12 · Vista previa del hero -->
+    <string name="titulo_vista_previa">Vista previa</string>
+    <string name="vista_nota">Así ve un visitante la primera pantalla de la web (el hero).</string>
+    <string name="vista_error">No se pudo cargar la web. Comprueba la conexión o la dirección.</string>
+    <string name="btn_abrir_navegador">Abrir en el navegador</string>
+    <string name="vista_tarjeta">Ver el hero de la web tal como lo ve un visitante</string>
 </resources>
