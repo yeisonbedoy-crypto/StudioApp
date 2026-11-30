@@ -41,7 +41,9 @@ Explica cómo funciona la app por dentro con las clases tal como han quedado en 
 | `SitioDao` | `@Dao` | `observarTodos(): Flow<List<…>>` (no suspend), `obtenerPorId` (suspend), `@Insert`, `@Update`, `@Delete` |
 | `ComprobacionEntity` (Sprint 11) | `@Entity(tableName = "comprobaciones")` | Historial: `sitioId` con `@ForeignKey(onDelete = CASCADE)` e `@Index`, `momento`, `estado`, `tiempoMs` |
 | `ComprobacionDao` (Sprint 11) | `@Dao` | `insertar`, `contarDesde`, `contarRespondidasDesde` (OK o LENTO), `borrarAnterioresA` |
-| `AppDatabase` | `@Database`, Singleton | `@Volatile` + `synchronized` con doble comprobación, `applicationContext`. **Versión 2** con `MIGRACION_1_2` (crea la tabla y el índice sin tocar `sitios`); esquemas exportados en `app/schemas/` |
+| `AnalisisEntity` (Sprint 13) | `@Entity(tableName = "analisis")` | Último análisis de salud web. `sitioId` es **clave primaria y foránea** (relación 1-1, CASCADE). Solo datos medidos: stack, hosting, título, descripción, og:image, schema, robots, sitemap, cabeceras de seguridad, http→https, idioma, viewport, imágenes y sin `alt` |
+| `AnalisisDao` (Sprint 13) | `@Dao` | `guardar` (`@Upsert`: inserta o sustituye), `obtener(sitioId)`, `observarTodos(): Flow` |
+| `AppDatabase` | `@Database`, Singleton | `@Volatile` + `synchronized` con doble comprobación, `applicationContext`. **Versión 3**: `MIGRACION_1_2` (Sprint 11, tabla `comprobaciones` e índice) y `MIGRACION_2_3` (Sprint 13, tabla `analisis`); esquemas exportados en `app/schemas/` (1, 2 y 3.json) |
 | `DatosEjemplo` | `RoomDatabase.Callback` | `onCreate` inserta los 5 sitios de los mockups con `ContentValues` (solo la primera vez) |
 | `SitioRepository` | Única puerta a los datos | Además del CRUD, `registrarComprobacion(id, resultado)`: en **una transacción** relee el sitio, inserta la comprobación en el historial, purga lo de más de 30 días, recalcula `uptime30d` y guarda la caducidad SSL leída. `contarComprobaciones` para el Detalle |
 
@@ -49,6 +51,7 @@ Explica cómo funciona la app por dentro con las clases tal como han quedado en 
 - KSP genera en compilación `SitioDao_Impl` y `AppDatabase_Impl` (se ven en `app/build/generated/ksp`). Room valida el SQL de `@Query` al compilar.
 - `Flow` + Room: tras cualquier `INSERT/UPDATE/DELETE` en `sitios`, Room vuelve a ejecutar la consulta y el Flow emite la lista nueva. Por eso nadie recarga a mano.
 - Singleton: abrir la BD es caro y dos instancias podrían pisarse.
+- **Migración 2→3 (Sprint 13):** solo `CREATE TABLE analisis` (copia del `createSql` de `3.json`). No necesita índice: la clave foránea es la clave primaria. `MigracionTest` prueba 2→3 y la cadena 1→2→3 (un usuario que se saltó una versión).
 - **Migración (Sprint 11):** al subir `version` de 1 a 2, Room ve que la BD instalada es la 1 y ejecuta `MIGRACION_1_2` una sola vez. Sin ella la app fallaría al abrir la BD; con `fallbackToDestructiveMigration` se perderían los sitios. `MigracionTest` lo comprueba con `MigrationTestHelper` y los JSON de `app/schemas/`.
 - **Transacción:** `StudioApplication` pasa al repositorio `{ bloque -> database.withTransaction { bloque() } }`. En los tests unitarios la transacción solo ejecuta el bloque, así el repositorio no depende de `AppDatabase`.
 
@@ -58,7 +61,8 @@ Explica cómo funciona la app por dentro con las clases tal como han quedado en 
 
 | Clase | Qué hace |
 |---|---|
-| `ComprobadorSitio` (interfaz) / `HttpComprobadorSitio` | GET con `HttpURLConnection` dentro de `withContext(Dispatchers.IO)`; mide los ms y clasifica: 5xx o sin respuesta → CAÍDO, > 1 s → LENTO, resto → OK. **Sprint 11:** si es `HttpsURLConnection`, lee `serverCertificates[0].notAfter` (caducidad SSL) sin hacer otra petición |
+| `ComprobadorSitio` (interfaz) / `HttpComprobadorSitio` | GET con `HttpURLConnection` dentro de `withContext(Dispatchers.IO)`; mide los ms y clasifica: 5xx o sin respuesta → CAÍDO, > 1 s → LENTO, resto → OK. **Sprint 11:** si es `HttpsURLConnection`, lee `serverCertificates[0].notAfter` (caducidad SSL) sin hacer otra petición. **Sprint 13:** `analizar(url)` es otra petición, aparte de la medición: HTML (máx. 1,5 MB) + `robots.txt` + sitemap (el que anuncie `robots.txt` o `/sitemap.xml`) + `HEAD` a `http://` por **`Socket`** (Android bloquea el *cleartext* en `HttpURLConnection` y no se quiere abrir para toda la app) |
+| `AnalizadorWeb` / `SaludWeb` (Sprint 13) | Lógica pura (sin Android). `AnalizadorWeb`: cabeceras + HTML → `AnalisisEntity`, con huellas de framework y hosting y expresiones regulares. `SaludWeb`: puntos (SEO 45, Seguridad 35, Accesibilidad 20) y lista de `Problema`; lo no comprobado (`null`) ni suma ni es problema |
 | `Conectividad` (interfaz) / `ConectividadAndroid` | `callbackFlow` sobre `ConnectivityManager.registerDefaultNetworkCallback`; emite `true/false` y `awaitClose` da de baja el callback |
 
 Son interfaces para poder usar dobles en los tests (`FakeComprobador`, `FakeConectividad`).
@@ -147,7 +151,7 @@ sealed class Ruta(val path: String) {
 FAB o Drawer → `nuevo_sitio` → cada tecla llama a `onNombreChange…` → `formState` cambia → el botón se habilita cuando `esValido` → `guardar()` → `INSERT` → `guardado = true` → `LaunchedEffect(guardado)` → `popBackStack()` → el Panel ya muestra el sitio (el Flow emitió).
 
 ### Comprobar ahora (↻)
-`comprobarTodos()` → sin red: nada → con red: `comprobando = true` → por cada monitorizado `async { comprobador.comprobar(url) }` (IO, devuelve estado, ms y caducidad SSL) → `registrarComprobacion` (transacción: INSERT en `comprobaciones` + DELETE de lo antiguo + COUNT + UPDATE del sitio con uptime y SSL) → `awaitAll()` → `comprobando = false`. Cada UPDATE repinta su tarjeta.
+`comprobarTodos()` → sin red: nada → con red: `comprobando = true` → por cada monitorizado `async { comprobador.comprobar(url) }` (IO, devuelve estado, ms y caducidad SSL) → `registrarComprobacion` (transacción: INSERT en `comprobaciones` + DELETE de lo antiguo + COUNT + UPDATE del sitio con uptime y SSL) → `awaitAll()`. **Fase 2 (Sprint 13):** por cada sitio `async { comprobador.analizar(url) }` → `guardarAnalisis` (transacción + `@Upsert`) → `awaitAll()` → `comprobando = false`. Va después para que la descarga de los HTML no infle los ms. Cada UPDATE repinta su tarjeta y el `Flow` de `analisis` repinta la ficha "Salud web media".
 
 ### Sin conexión
 `ConnectivityManager` → `onLost` → `trySend(false)` → `hayConexion` → `PanelUiState.hayConexion = false` → banner ámbar y ↻ desactivado. Los datos siguen viéndose porque vienen de Room.
@@ -170,11 +174,13 @@ FAB o Drawer → `nuevo_sitio` → cada tecla llama a `onNombreChange…` → `f
 |---|---|---|
 | `androidTest/…/SitioDaoTest` | Instrumentado (emulador) | CRUD real en Room, orden, reactividad del Flow, persistencia en archivo |
 | `androidTest/…/ComprobacionDaoTest` | Instrumentado | Conteos, purga, borrado en cascada, historial por periodo ordenado (Sprint 12) |
-| `androidTest/…/MigracionTest` | Instrumentado | La migración 1→2 conserva los sitios y el esquema coincide con `2.json` |
+| `androidTest/…/MigracionTest` | Instrumentado | Las migraciones 1→2, 2→3 y 1→2→3 conservan los datos y el esquema coincide con `2.json`/`3.json` |
+| `androidTest/…/AnalisisDaoTest` (Sprint 13) | Instrumentado | `@Upsert` deja un solo análisis por sitio (1-1); borrado en cascada |
 | `test/…/ViewModelsTest` | Unitario | Panel (resumen, filtros, reactividad), Detalle (Éxito/Error), Formulario (validar, insertar, editar), Factory |
 | `test/…/ComprobacionTest` | Unitario | Clasificación HTTP, `registrarComprobacion`, solo monitorizados, sin red, caducidad SSL, cálculo y purga del uptime |
+| `test/…/SaludWebTest` (Sprint 13) | Unitario | Analizador con HTML como el de las webs reales (stack, SEO, cabeceras, `alt`), validación de robots/sitemap sin engaños de SPA, sitemap desde robots, respuesta HTTP cruda, puntuación y problemas |
 | `test/…/HistorialTest` (Sprint 12) | Unitario | `ResumenTiempos` (media, mín., máx., sin datos), historial por ventana, `cambiarPeriodo` (y se conserva al recargar), resumen del Panel |
 | `test/…/SitioFormStateTest` | Unitario | Reglas de validación y conversión formulario ↔ entidad |
 | `test/…/FormatosTest` | Unitario | Días hasta caducidad, umbral de 30 días, formatos de hora |
 
-Dobles de prueba: `FakeSitioDao` (lista en memoria con `MutableStateFlow`), `FakeComprobacionDao`, `FakeComprobador`, `FakeConectividad`, y `MainDispatcherRule` (sustituye `Dispatchers.Main`).
+Dobles de prueba: `FakeSitioDao` (lista en memoria con `MutableStateFlow`), `FakeComprobacionDao`, `FakeAnalisisDao`, `FakeComprobador`, `FakeConectividad`, y `MainDispatcherRule` (sustituye `Dispatchers.Main`).

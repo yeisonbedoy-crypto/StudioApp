@@ -1,5 +1,7 @@
 package com.yeison.studioapp.data.repository
 
+import com.yeison.studioapp.data.local.AnalisisDao
+import com.yeison.studioapp.data.local.AnalisisEntity
 import com.yeison.studioapp.data.local.ComprobacionDao
 import com.yeison.studioapp.data.local.ComprobacionEntity
 import com.yeison.studioapp.data.local.SitioDao
@@ -25,6 +27,7 @@ typealias Transaccion = suspend (bloque: suspend () -> Unit) -> Unit
 class SitioRepository(
     private val sitioDao: SitioDao,
     private val comprobacionDao: ComprobacionDao,
+    private val analisisDao: AnalisisDao,
     private val transaccion: Transaccion = { bloque -> bloque() }
 ) {
 
@@ -32,6 +35,11 @@ class SitioRepository(
     val sitios: Flow<List<SitioEntity>> = sitioDao.observarTodos()
 
     suspend fun obtenerPorId(id: Int): SitioEntity? = sitioDao.obtenerPorId(id)
+
+    /** Último análisis de salud web de todos los sitios (Sprint 13), reactivo. */
+    val analisis: Flow<List<AnalisisEntity>> = analisisDao.observarTodos()
+
+    suspend fun obtenerAnalisis(id: Int): AnalisisEntity? = analisisDao.obtener(id)
 
     suspend fun insertar(sitio: SitioEntity): Long = sitioDao.insertar(sitio)
 
@@ -100,6 +108,19 @@ class SitioRepository(
             actualizado = nuevo
         }
         return actualizado
+    }
+
+    /**
+     * Sprint 13: guarda el último análisis de salud web del sitio (sustituye al anterior, relación 1-1).
+     * Se relee el sitio en la misma transacción: si se borró mientras se analizaba, no se guarda nada
+     * (la clave foránea lo impediría igualmente).
+     */
+    suspend fun guardarAnalisis(id: Int, analisis: AnalisisEntity, ahora: Long = System.currentTimeMillis()) {
+        transaccion {
+            if (sitioDao.obtenerPorId(id) != null) {
+                analisisDao.guardar(analisis.copy(sitioId = id, momento = ahora))
+            }
+        }
     }
 
     companion object {

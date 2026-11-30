@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
@@ -365,6 +366,22 @@ private fun Resumen(estado: PanelUiState) {
                     modifier = Modifier.size(44.dp)
                 )
             }
+        }
+        // Sprint 13: ficha ancha con la salud web media y una barra por sitio analizado.
+        FichaResumen(
+            icono = Icons.Default.Build,
+            titulo = stringResource(R.string.ficha_salud),
+            valor = estado.saludMedia?.toString() ?: sinDato,
+            unidad = estado.saludMedia?.let {
+                pluralStringResource(R.plurals.ficha_salud_avisos, estado.avisosSalud, estado.avisosSalud)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            BarrasMini(
+                valores = estado.puntuacionesSalud,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth().height(36.dp)
+            )
         }
     }
 }

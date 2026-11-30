@@ -34,6 +34,7 @@ class StudioApplication : Application() {
         SitioRepository(
             sitioDao = database.sitioDao(),
             comprobacionDao = database.comprobacionDao(),
+            analisisDao = database.analisisDao(),
             transaccion = { bloque -> database.withTransaction { bloque() } }
         )
     }

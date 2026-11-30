@@ -973,3 +973,119 @@ El autor aprobó la paleta, las formas y la tipografía, y añadió tres cosas:
 **Verificación:** las 6 webs (`yeistudio.com`, `dragocafe.es`, `emekicafes.com`, `keyroncerrajeros.es`, `cerrajeroeficaz24h.com`, `renovaexp.org`) muestran su hero en API 33.
 
 **Lección para la defensa:** al meter una `View` clásica en Compose con `AndroidView`, hay que fijar sus `LayoutParams` si la vista depende de su tamaño. Un `WebView` con `WRAP_CONTENT` no tiene alto de pantalla para la página. También: medir antes de parchear, porque la primera hipótesis, que parecía obvia, era falsa.
+
+
+---
+
+## Sprint 13 · Salud web
+
+**Fecha:** 2026-11-30 (plan e implementación) · **Rama:** `sprint/13-salud-web` · **Criterios de la rúbrica:** 1 (lógica en ViewModel/Repository), 2 (Room: tercera tabla, relación 1-1 y migración 2→3), 3 (interfaz) y 5 (pruebas)
+
+### Por qué
+Hasta ahora StudioApp responde a **"¿mi web está viva?"**: estado, ms, SSL y uptime. Un freelance necesita además saber **"¿qué le falta a cada web de mis clientes?"**. En la sesión del 30/11 se analizaron a mano las 6 webs del autor y aparecieron problemas reales que nadie había visto:
+- `dragocafe.es` no tiene título, ni descripción, ni imagen para redes, ni idioma. En Google y al compartirla en WhatsApp sale sin nombre ni vista previa.
+- `emekicafes.com` tiene 16 imágenes sin texto alternativo (`alt`): un lector de pantalla no puede describirlas.
+- 5 de las 6 webs solo envían 1 de las 6 cabeceras de seguridad recomendadas; solo `renovaexp.org` envía las 6.
+
+### Qué aporta
+1. **Una revisión automática de cada web en cada comprobación**, sin servicios externos ni claves: sale de la misma petición que ya hacemos más tres peticiones pequeñas (`robots.txt`, `sitemap.xml` y la versión `http://`).
+2. **Una lista de tareas concreta**, como "Falta la descripción" o "16 imágenes sin `alt`", en lugar de una nota abstracta.
+3. **El stack de cada proyecto** (Next.js, Astro, Tailwind, Vercel…), útil cuando se mantienen muchas webs de clientes.
+4. **Para la asignatura:** una tercera tabla de Room con relación 1-1, una migración 2→3 probada y lógica pura cubierta por tests unitarios.
+
+### Qué se mide (y por qué)
+| Bloque | Comprobación | Por qué importa | Puntos |
+|---|---|---|---|
+| **Tecnología** | Framework y librerías por "huellas" en el HTML (`/_next/` → Next.js, `/_astro/` → Astro, `wp-content` → WordPress, `--tw-` → Tailwind…) y hosting por las cabeceras (`x-vercel-id` → Vercel, `cf-ray` → Cloudflare…) | Saber con qué está hecha cada web sin abrir el repositorio | Informativo, no puntúa |
+| **SEO** (45) | `<title>` presente | Es el texto azul de Google | 10 |
+| | Título de 60 caracteres o menos | Google corta los títulos más largos | 5 |
+| | `<meta name="description">` | Texto bajo el título en Google | 10 |
+| | `og:image` | Imagen al compartir en WhatsApp o redes | 5 |
+| | Datos estructurados (JSON-LD schema.org) | Resultados enriquecidos: horario, valoraciones, FAQ | 5 |
+| | `robots.txt` válido | Indica a los buscadores qué indexar | 5 |
+| | `sitemap.xml` válido | Lista de páginas para los buscadores | 5 |
+| **Seguridad** (35) | 6 cabeceras: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | Protegen frente a degradar a http, inyección de scripts, *clickjacking* y fugas de datos | 5 cada una |
+| | `http://` redirige a `https://` | Nadie debería entrar por una conexión sin cifrar | 5 |
+| **Accesibilidad** (20) | `<html lang="…">` | El lector de pantalla elige la voz y el idioma correctos | 5 |
+| | `<meta name="viewport">` | Sin ella, la web no se adapta al móvil | 5 |
+| | Imágenes con `alt` | Proporcional: 10 × (imágenes con `alt` / total) | 10 |
+
+**Límites, dichos en la app y en la defensa:**
+- Es un análisis del HTML que envía el servidor, no un Lighthouse completo.
+- Una web que pinta todo con JavaScript puede declarar menos cosas en el HTML inicial.
+- El **lenguaje del servidor** no se puede saber con fiabilidad desde fuera; se muestra el framework, que sí deja huella.
+
+### Diseño técnico
+- **Red:** `HttpComprobadorSitio` mide los ms igual que antes, hasta el código de respuesta. Después lee las cabeceras y el HTML (máximo 1,5 MB) y hace las tres peticiones extra. El análisis va en `ResultadoComprobacion.analisis`; si algo falla es `null` y el estado del sitio no se ve afectado.
+- **Lógica pura y testeable, sin Android:**
+  - `AnalizadorWeb`: cabeceras + HTML → datos (expresiones regulares, sin librerías nuevas como jsoup).
+  - `SaludWeb`: datos → puntuación por bloque y lista de `Problema` (cada uno con su texto en `strings.xml`).
+- **Room:** tabla nueva `analisis` (`AnalisisEntity`), con `sitioId` como clave primaria y `@ForeignKey` CASCADE a `sitios`. Es una relación **1-1**: solo se guarda el último análisis de cada sitio. `AnalisisDao` con `@Upsert`. **Migración 2→3** escrita a mano, esquema `3.json` y test con `MigrationTestHelper`.
+- **Repositorio:** `registrarComprobacion` guarda el análisis en la **misma transacción** que el resto de la comprobación.
+- **Interfaz:**
+  - Detalle: nueva tarjeta **"Salud web"** con nota de 0 a 100 (anillo), una barra por bloque, chips del stack, lista de problemas y fecha del análisis.
+  - Panel: ficha ancha **"Salud web media"** con una barra por sitio y el número de avisos.
+
+### Plan de commits
+1. `docs: plan del Sprint 13 (salud web)` *(este)*
+2. `feat(red): AnalizadorWeb y SaludWeb (tecnología, SEO, seguridad, accesibilidad)` + tests unitarios
+3. `feat(datos): tabla analisis 1-1, DAO y migración 2→3` + tests instrumentados
+4. `feat(red): análisis dentro de la comprobación y guardado en la transacción` + tests
+5. `feat(ui): tarjeta Salud web en el Detalle y ficha en el Panel`
+6. `docs: verificación con las 6 webs, README, arquitectura, AI log y ESTADO`
+
+### Definition of Done del sprint
+- [x] Al pulsar ↻, cada web guarda su análisis, y el Detalle muestra stack, nota y problemas.
+- [x] Los problemas detectados en las 6 webs coinciden con la revisión manual de esta sesión.
+- [x] La migración 2→3 conserva los sitios y el historial (test y prueba real en el emulador).
+- [x] Tests unitarios del analizador y de la puntuación; tests instrumentados del DAO y de la migración; Lint sin errores y sin textos fijos.
+
+### Qué se hizo (commits)
+| Commit | Contenido |
+|---|---|
+| `docs: plan del Sprint 13 (salud web)` | Por qué, qué aporta, tabla de comprobaciones y puntos, diseño y DoD |
+| `feat(red): AnalizadorWeb y SaludWeb…` | `AnalisisEntity`, `AnalizadorWeb` (cabeceras + HTML → datos), `SaludWeb` (puntuación y problemas), `SaludWebTest` (9) |
+| `feat(datos): tabla analisis 1-1, DAO y migración 2→3` | `AnalisisDao` (`@Upsert`), BD versión 3, `MIGRACION_2_3`, `3.json`, `MigracionTest` (2→3 y 1→2→3), `AnalisisDaoTest`; migración real en el emulador |
+| `feat(red): análisis dentro de la comprobación…` | Primera integración: análisis en la misma petición, repositorio, ViewModels, `FakeAnalisisDao` |
+| `feat(red): análisis en segunda fase; sitemap desde robots.txt y http→https por Socket` | Correcciones de la verificación real (ver Problemas). *Este commit incluyó también la interfaz (`SaludWebCard`, ficha del Panel y textos), que estaba prevista como commit aparte.* |
+
+### Decisiones
+- **Solo se guardan datos medidos, no la nota.** La puntuación la calcula `SaludWeb` al pintar. Si cambian los criterios, no hay que migrar la BD y los análisis guardados siguen valiendo.
+- **Relación 1-1 con `sitioId` como clave primaria.** Solo interesa el último análisis y `@Upsert` lo sustituye. El historial ya lo cubre la tabla `comprobaciones`.
+- **Medir y analizar en dos fases.** Los ms son el dato principal de la app y no deben mezclarse con nuestro propio tráfico. Primero se miden todos los sitios y se guarda (el semáforo se actualiza enseguida); después se analiza cada web.
+- **Lo que no se pudo comprobar (`null`) ni suma ni cuenta como problema.** Así un fallo de red puntual no acusa a una web de no tener `robots.txt`.
+- **Sin librerías nuevas.** Se usan expresiones regulares en lugar de jsoup y un `Socket` para http://. Es suficiente para leer el `<head>` y los atributos sencillos; el límite queda dicho en la propia tarjeta.
+- **No se abre el tráfico sin cifrar (*cleartext*) a toda la app** (ver Problemas, 1).
+
+### Verificación (Pixel 7 API 33, las 6 webs reales)
+| Web | Nota | SEO | Seguridad | Accesibilidad | Stack detectado | Problemas |
+|---|---|---|---|---|---|---|
+| dragocafe.es | **25** | 0/45 | 10/35 | 15/20 | Google Fonts · Vercel | 8: sin título, descripción, og:image, schema, robots, sitemap, idioma; faltan 5 cabeceras |
+| emekicafes.com | **73** | 45/45 | 10/35 | 18/20 | Astro · Vercel | 2: faltan 5 cabeceras; **16 imágenes sin `alt`** |
+| yeistudio.com | **75** | 45/45 | 10/35 | 20/20 | Next.js · React · Tailwind · Vercel | 1: faltan 5 cabeceras |
+| keyroncerrajeros.es | **75** | 45/45 | 10/35 | 20/20 | Tailwind · Google Fonts · Vercel | 1: faltan 5 cabeceras |
+| cerrajeroeficaz24h.com | **75** | 45/45 | 10/35 | 20/20 | Tailwind · Google Fonts · Vercel | 1: faltan 5 cabeceras |
+| renovaexp.org | **100** | 45/45 | 35/35 | 20/20 | Vite · Vercel | Ninguno |
+
+**Coincide con la revisión manual del plan:** dragocafe sin SEO, emekicafes con 16 imágenes sin `alt`, y cinco webs que solo envían HSTS. El Panel muestra **"Salud web media 71/100 · 13 avisos"**, que cuadra con la tabla: (25+73+75+75+75+100)/6 = 70,5 → 71, y 8+2+1+1+1 = 13.
+
+![Salud web](capturas/comparativas/sprint13_salud_web.png)
+
+| Prueba | Resultado |
+|---|---|
+| Migración real 2→3 en el emulador | ✅ `user_version` 2 → 3; 6 sitios y 39 comprobaciones intactos; tabla `analisis` creada |
+| Unitarios | ✅ **56/56** (antes 40): `SaludWebTest` 11, más 5 de repositorio y ViewModels en `ComprobacionTest` |
+| Instrumentados en API 33 | ✅ **17/17**: `AnalisisDaoTest` 2, `MigracionTest` 3, `ComprobacionDaoTest` 5, `SitioDaoTest` 7 |
+| Lint | ✅ 0 errores (solo avisos de versiones nuevas) |
+
+### Problemas encontrados en la verificación real
+1. **`redirigeHttps` salía `null` en las 6 webs.** Desde Android 9, `HttpURLConnection` bloquea el tráfico sin cifrar (*cleartext*) y la petición a `http://` fallaba siempre. Se podía permitir con una `network_security_config`, pero eso rebaja la seguridad de **todas** las conexiones de la app (también las del WebView). Se pregunta con un `HEAD` por un `Socket` al puerto 80: una sola línea, sin datos del usuario, y solo se lee el código y la cabecera `Location`. Después: `true` en las 6.
+2. **emekicafes.com aparecía sin sitemap.** Astro publica `sitemap-index.xml` y no `sitemap.xml`, y lo anuncia en `robots.txt` (`Sitemap: …`). Ahora se usa esa URL si existe.
+3. **Tailwind no se detectaba** en keyron ni en cerrajeroeficaz, que lo enlazan como `dist/tailwind.css`. Se amplió la huella y se añadió un test con el HTML real.
+4. **¿El análisis inflaba los ms?** Tras integrarlo, los sitios salían "Lentos" (1-2 s). Primero se separó en dos fases, que es el diseño correcto en cualquier caso, y se volvió a medir: siguió igual. Después se midió la red con `ping` desde el emulador: media de 231-335 ms con picos de 490 ms, frente a 28 ms desde el PC. **La causa es la red del emulador**, no la app; una petición HTTPS necesita varios viajes de ida y vuelta (DNS, TCP, TLS, respuesta).
+
+### Cómo explicarlo en la defensa
+- **"¿Por qué una tercera tabla y no columnas en `sitios`?"** Son datos de otra naturaleza (un análisis con su fecha) que pueden no existir. Con una tabla 1-1 y CASCADE, `sitios` no se llena de columnas que casi siempre están vacías, y la migración 2→3 no toca los datos existentes.
+- **"¿Cómo sabe la app con qué está hecha una web?"** Por huellas: rutas y variables que deja cada framework en el HTML (`/_next/`, `/_astro/`, `--tw-`…) y cabeceras del servidor (`x-vercel-id`, `cf-ray`). El lenguaje del servidor no se ve desde fuera; el framework, sí.
+- **"¿Por qué un Socket para http://?"** Por la política de *cleartext* de Android (problema 1): la alternativa era desactivar una protección para toda la app.
+- **"¿Qué pasa si una web tarda o falla en el análisis?"** Cada dato no comprobado queda en `null`, no puntúa ni cuenta como problema, y el estado del sitio no cambia: el análisis va después de medir y por separado.
