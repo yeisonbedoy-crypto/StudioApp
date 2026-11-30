@@ -9,10 +9,10 @@
 
 | | |
 |---|---|
-| **Fecha** | 2026-11-28 |
-| **Qué se hizo** | Sprint 11 "Datos reales": SSL leído del certificado, tabla `comprobaciones` + uptime, migración de BD 1→2, DNS del emulador API 33 resuelto, prueba con los 9 proyectos reales |
-| **Rama actual** | `main`, sincronizada con `origin`, sin cambios pendientes |
-| **Último commit** | `merge: Sprint 11 · datos reales (SSL y uptime)` |
+| **Fecha** | 2026-11-30 |
+| **Qué se hizo** | Sprint 12 "Rediseño visual" (en curso): investigación de skills de diseño, instalación de **UI/UX Pro Max** en `.claude/skills/`, referencia `ref1` y propuesta de diseño (paleta salvia, rejilla bento, Outfit + Work Sans) documentada en la bitácora |
+| **Rama actual** | `sprint/12-diseno-visual` (sin fusionar todavía) |
+| **Último commit** | `docs: plan del Sprint 12 e instalación de la skill UI/UX Pro Max` |
 | **Emulador** | Pixel 7 API 33 con los 9 dominios reales cargados en su BD (los 5 de ejemplo se borraron solo en ese emulador) |
 
 ---
@@ -44,6 +44,7 @@
 
 ## Próximos pasos (por orden)
 
+0. **Sprint 12 · Rediseño visual:** Yeison aprueba la propuesta de diseño (BITACORA → Sprint 12) y se implementa según su plan de commits. Para consultar la skill: `python .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --stack jetpack-compose`.
 1. **Pasar los tests instrumentados nuevos en API 26** (`ComprobacionDaoTest` + `MigracionTest`) y añadir la captura a la bitácora. Así la tabla de pruebas queda completa en los 2 AVD. *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
 2. **Decisiones pendientes de Yeison:**
    - [ ] ¿Añadir la **BottomBar** "Sitios · Avisos · Ajustes" de la maqueta HTML? Ahora solo hay Drawer, justificado en el README.
@@ -105,3 +106,4 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 |---|---|---|
 | 2026-11-28 | Análisis de PDFs, documento maestro, Sprints 0–10 | App completa del MVP, README de entrega, pruebas en 2 AVD |
 | 2026-11-28 | Sprint 11 · Datos reales | SSL y uptime reales, migración 1→2, DNS resuelto, prueba con proyectos reales, este archivo |
+| 2026-11-30 | Sprint 12 · Rediseño visual (plan) | Skill UI/UX Pro Max elegida e instalada, propuesta de diseño a partir de `ref1` |

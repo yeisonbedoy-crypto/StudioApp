@@ -788,3 +788,89 @@ En el Sprint 7 el emulador **Pixel 7 API 33** no resolvía nombres de dominio y 
 - **¿Por qué una transacción?** Insertar en el historial y actualizar el sitio son dos escrituras: si la segunda fallara, el uptime no cuadraría con el historial. `withTransaction` garantiza todo o nada.
 - **SSL sin petición extra:** el certificado ya llega en el *handshake* TLS de la propia comprobación; solo se lee su `notAfter`.
 
+
+---
+
+## Sprint 12 · Rediseño visual (planificado)
+
+**Fecha de planificación:** 2026-11-30 · **Rama:** `sprint/12-diseno-visual` · **Criterios de la rúbrica:** 3 (interfaz Compose y Material 3) y 5 (uso responsable de la IA)
+
+### Por qué
+La app funciona y usa datos reales, pero su aspecto sigue siendo el Material 3 por defecto con la paleta azul de la maqueta de la UT1. El autor quiere una presentación visual propia y distinta. Para no improvisar el diseño, este sprint usa una **skill de diseño para Claude Code** y una imagen de referencia.
+
+### Investigación: qué skill usar
+Estrellas consultadas el 2026-11-30 en la API de GitHub:
+
+| Skill | ★ | ¿Sirve para Jetpack Compose? | Conclusión |
+|---|---|---|---|
+| **UI/UX Pro Max** (`nextlevelbuilder/ui-ux-pro-max-skill`, MIT) | 156k | ✅ Guías específicas `--stack jetpack-compose` | **Elegida.** Es la skill independiente con más estrellas, y su buscador local de estilos, paletas, tipografías y reglas de UX funciona sin conexión |
+| frontend-design (`anthropics/skills`) | 202k* | ❌ Pensada para web | *Las estrellas son de todo el repositorio de Anthropic, no de esta skill |
+| Taste Skill (`Leonxlnx/taste-skill`) | 124k | ❌ React, Vue, Tailwind… | Solo web |
+| Impeccable (`pbakaus/impeccable`, Apache-2.0) | 119k | ✅ Con `Platform: android` revisa el código Compose | Posible revisión final del diseño |
+| material-3-skill (`hamen`) | 1,6k | ✅ Solo Compose | Muy específica, pero con poca comunidad |
+
+**Instalación:** la skill se copió en `StudioApp/.claude/skills/ui-ux-pro-max/` (a nivel de proyecto y versionada, para que quede trazable), junto con su licencia MIT y sin la carpeta de tests. Antes se revisaron sus scripts: son Python sin dependencias y no se conectan a internet. **No añade ninguna dependencia a la app**: es una herramienta para el desarrollo, no código que se compile.
+
+### Referencia visual
+![Referencia 1](capturas/referencias/ref1.jpg)
+
+De la referencia (`ref1`) se toma lo siguiente:
+- Fondo gris cálido claro.
+- Tarjetas blancas muy redondeadas, sin borde y con una sombra mínima.
+- **Acento verde salvia**, con una tarjeta destacada rellena de ese color.
+- **Rejilla tipo *bento*** de métricas, con cifras grandes y su etiqueta pequeña encima.
+- Mini gráficas (*sparklines*) y un **indicador semicircular** de porcentaje.
+- Saludo personal en la cabecera ("Hello, …") y chips pequeños de variación (+2,45 %).
+
+### Qué propuso la skill
+1. `--design-system` con la consulta general **no encajó**: proponía un tema oscuro con *glassmorphism* y estructura de landing page. Su propio protocolo dice que, si el resultado no corresponde, se repita la búsqueda por dominio.
+2. Búsquedas por dominio:
+   - `--domain style`: **Bento Box Grid** (tarjetas modulares de varios tamaños, radio 16–24, fondo neutro, sombras muy suaves) y Soft UI.
+   - `--domain color`: perfil **"Sage neutral"** (fondo `#F5F5F0`, tarjeta blanca).
+   - `--domain typography`: pareja **Outfit + Work Sans** ("Geometric Modern").
+   - `--stack jetpack-compose`: colores siempre desde `colorScheme`, textos desde `MaterialTheme.typography`, tokens centralizados en el tema y nada fijo en los componentes.
+
+### Sistema de diseño propuesto
+Contrastes calculados con la fórmula WCAG; todos son ≥ 4,5 : 1.
+
+| Token | Claro | Uso | Contraste |
+|---|---|---|---|
+| `background` | `#EEEDE8` | Fondo gris cálido | — |
+| `surface` | `#FFFFFF` | Tarjetas | — |
+| `primary` | `#4E7360` (salvia) | Botones, tarjeta destacada, FAB | 5,32 con blanco |
+| `primaryContainer` / `on…` | `#DCE7DF` / `#23402F` | Chips y elemento seleccionado del menú | 8,96 |
+| `onBackground` | `#1C1F1D` | Texto principal | 14,18 |
+| `onSurfaceVariant` | `#626763` | Texto secundario | 4,92 sobre el fondo |
+| OK (texto / fondo) | `#2F6B47` / `#E3EEE6` | Estado y chip | 5,32 |
+| Lento | `#8A4B06` / `#F8EBD3` | | 5,77 |
+| Caído | `#A3261B` / `#FBE4E1` | | 6,06 |
+
+- **Formas:** tarjetas de 20 dp, botones y chips de 12 dp, sin borde. La separación la dan el fondo y una elevación mínima.
+- **Tipografía:** Outfit para títulos y cifras, y Work Sans para el texto, empaquetadas en `res/font` (licencia OFL, sin descargar nada en tiempo de ejecución).
+- **Modo oscuro:** la misma familia de colores sobre `#1A1D1B` (salvia claro `#9CC3AA`, contraste 8,74).
+
+### Cambios por pantalla
+- **Panel:**
+  - Cabecera con saludo ("Hola, Yeison" y "N proyectos monitorizados").
+  - Una fila *bento* de resumen: una tarjeta salvia con el **uptime medio** y tarjetas blancas para OK, caídos y avisos SSL, que sustituyen a los chips actuales.
+  - Tarjetas de sitio con el nuevo estilo.
+- **Detalle:**
+  - **Indicador semicircular** con el uptime de 30 días, dibujado con `Canvas`.
+  - Métricas en rejilla *bento*.
+  - **Mini gráfica** con los ms de las últimas comprobaciones, que ya están en la tabla `comprobaciones`. Haría falta una consulta nueva en el DAO.
+- **Formulario y Acerca de:** campos y botones con las nuevas formas y colores. La estructura no cambia.
+- **Drawer:** el elemento seleccionado se marca con `primaryContainer` salvia.
+
+### Plan de commits
+1. `docs: plan del Sprint 12 e instalación de la skill UI/UX Pro Max` *(este)*
+2. `feat(tema): paleta salvia, formas y tipografía Outfit/Work Sans`
+3. `feat(ui): Panel con cabecera y resumen bento`
+4. `feat(ui): Detalle con indicador de uptime y mini gráfica`
+5. `style(ui): Formulario, Drawer y Acerca de con el nuevo tema`
+6. `docs: capturas antes/después en 2 AVD, README y AI log`
+
+### Definition of Done del sprint
+- [ ] Ningún color ni tamaño de texto fijo en los componentes: todo sale de `MaterialTheme`.
+- [ ] Contraste ≥ 4,5 : 1 en claro y en oscuro, y estados siempre con texto, no solo con color.
+- [ ] Capturas antes y después del Panel, el Detalle y el Formulario en API 26 y API 33.
+- [ ] Los 34 tests unitarios y los 12 instrumentados siguen en verde, y Lint sin errores.
