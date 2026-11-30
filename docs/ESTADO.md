@@ -81,20 +81,17 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 **Trucos y avisos conocidos:**
 - **Tests unitarios:** fallan en esta ruta (`ClassNotFoundException`) por `º`/`ó`. Hay que ejecutarlos en una copia del proyecto en una ruta ASCII, o mover el proyecto (decisión pendiente).
 - **API 26:** `connectedDebugAndroidTest` da `INSTALL_FAILED_ALREADY_EXISTS` si la app está instalada → `adb uninstall com.yeison.studioapp` antes. No ejecutar `installDebug` y los tests a la vez.
-- **`connectedDebugAndroidTest` desinstala la app al terminar**, así que se pierden los datos del emulador (incluidos los 9 dominios reales). Para recargarlos: alta desde el formulario, o el SQL de abajo.
+- **`connectedDebugAndroidTest` desinstala la app al terminar**, así que se pierden los datos del emulador (incluidos los dominios reales). Para recargarlos: alta desde el formulario, o el SQL de abajo.
 - **Ver la BD del emulador:** `adb shell "run-as com.yeison.studioapp sqlite3 databases/studioapp.db 'SELECT * FROM sitios;'"` (en Git Bash anteponer `MSYS_NO_PATHCONV=1`).
-- **Recargar los proyectos reales en el emulador:** guardar esto como `reales.sql`, cerrar la app (`adb shell am force-stop com.yeison.studioapp`), `adb push reales.sql /data/local/tmp/` y `adb shell "run-as com.yeison.studioapp sh -c 'sqlite3 databases/studioapp.db < /data/local/tmp/reales.sql'"`:
+- **Recargar los proyectos reales en el emulador (desde el Sprint 12, solo dominios propios `.com`/`.es`/`.org`; sin `*.vercel.app`):** guardar esto como `reales.sql`, cerrar la app (`adb shell am force-stop com.yeison.studioapp`), `adb push reales.sql /data/local/tmp/` y `adb shell "run-as com.yeison.studioapp sh -c 'sqlite3 databases/studioapp.db < /data/local/tmp/reales.sql'"`:
   ```sql
   INSERT INTO sitios (nombre,url,cliente,estado,ultimoDeploy,monitorizado,favorito) VALUES
+  ('yeistudio.com','https://yeistudio.com','YeiStudio (propio)','DESCONOCIDO','',1,1),
   ('emekicafes.com','https://emekicafes.com','Emeki Cafe','DESCONOCIDO','',1,0),
   ('dragocafe.es','https://dragocafe.es','Drago Cafe','DESCONOCIDO','',1,0),
   ('keyroncerrajeros.es','https://keyroncerrajeros.es','Keyron Cerrajeros','DESCONOCIDO','',1,0),
   ('cerrajeroeficaz24h.com','https://cerrajeroeficaz24h.com','Cerrajero Eficaz 24h','DESCONOCIDO','',1,0),
-  ('web-yei.vercel.app','https://web-yei.vercel.app','Portfolio propio','DESCONOCIDO','',1,1),
-  ('automatiza-nine.vercel.app','https://automatiza-nine.vercel.app','Automatiza','DESCONOCIDO','',1,0),
-  ('cerrademo-1.vercel.app','https://cerrademo-1.vercel.app','Cerrademo','DESCONOCIDO','',1,0),
-  ('exotic-five.vercel.app','https://exotic-five.vercel.app','Exotic','DESCONOCIDO','',1,0),
-  ('renovaexp.vercel.app','https://renovaexp.vercel.app','RenovaExp','DESCONOCIDO','',1,0);
+  ('renovaexp.org','https://renovaexp.org','RenovaExp','DESCONOCIDO','',1,0);
   ```
 - **Cambiar el esquema de la BD** = subir `version` en `AppDatabase` + nueva `Migration` + test en `MigracionTest`. Nunca `fallbackToDestructiveMigration`.
 

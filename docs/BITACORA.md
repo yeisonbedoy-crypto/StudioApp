@@ -861,13 +861,36 @@ Contrastes calculados con la fórmula WCAG; todos son ≥ 4,5 : 1.
 - **Formulario y Acerca de:** campos y botones con las nuevas formas y colores. La estructura no cambia.
 - **Drawer:** el elemento seleccionado se marca con `primaryContainer` salvia.
 
+### Ampliación del plan (2026-11-30, tras aprobar la propuesta)
+El autor aprobó la paleta, las formas y la tipografía, y añadió tres cosas:
+
+**1. Segunda referencia (`ref2`), una interfaz móvil.** El autor la ve "muy simple y muy genérica", así que no se copia tal cual: se toma su **estructura** y se adapta a la paleta salvia ya aprobada.
+
+![Referencia 2](capturas/referencias/ref2.jpg)
+
+| En `ref2` | En StudioApp |
+|---|---|
+| Título grande en dos líneas y botones redondos en vez de barra superior | Panel: "Tus proyectos", con ☰ y ↻ como botones circulares |
+| Tarjeta "Upcoming appointment" | Tarjeta "Última comprobación · hace N min" |
+| Rejilla 2×2 de fichas con su mini gráfica (unas rellenas de color, otras neutras) | Resumen con **datos reales**: uptime medio (rellena de salvia, con arco), respuesta media (barras con los ms de cada sitio), sitios caídos y el SSL que caduca antes (anillo). No se dibujan ondas decorativas que no salgan de datos |
+| Detalle: cifra enorme y pastilla "Normal" | Detalle: los **ms** de la última comprobación en grande y una pastilla con el estado |
+| Gráfica de área con marcador y etiqueta | Gráfica de los ms del **historial real** (tabla `comprobaciones`), con la última comprobación marcada |
+| Average · Minimum · Maximum | Media · mínimo · máximo de los ms del periodo |
+| Selector Hourly / Daily / Monthly / Yearly | `SegmentedButton` 24 h · 7 días · 30 días (la ventana del uptime) |
+
+**2. Pantalla "Vista previa" (hero de cada web).** Es una pantalla pequeña que carga la web en un `WebView` del sistema, sin librerías nuevas, para ver la parte superior de la página (el *hero*). Se abre desde el Detalle, donde también aparece una miniatura que no reacciona a toques, y tiene un botón "Abrir en el navegador". Se descartan los servicios externos de capturas de pantalla porque necesitan una API key y envían las URL a un tercero.
+
+**3. Solo dominios propios.** En la app se dejan los proyectos publicados en dominio propio (`.com`, `.es`, `.org`) y se quitan los subdominios públicos `*.vercel.app`. Quedan **6 proyectos**: `yeistudio.com` (propio), `emekicafes.com`, `dragocafe.es`, `keyroncerrajeros.es`, `cerrajeroeficaz24h.com` y `renovaexp.org`, que el autor añadió durante la sesión. Se hace en los datos del emulador y en el SQL de recarga de `ESTADO.md`. La validación del formulario no cambia.
+
 ### Plan de commits
-1. `docs: plan del Sprint 12 e instalación de la skill UI/UX Pro Max` *(este)*
-2. `feat(tema): paleta salvia, formas y tipografía Outfit/Work Sans`
-3. `feat(ui): Panel con cabecera y resumen bento`
-4. `feat(ui): Detalle con indicador de uptime y mini gráfica`
-5. `style(ui): Formulario, Drawer y Acerca de con el nuevo tema`
-6. `docs: capturas antes/después en 2 AVD, README y AI log`
+1. `docs: plan del Sprint 12 e instalación de la skill UI/UX Pro Max` ✅
+2. `feat(tema): paleta salvia, formas y tipografía Outfit/Work Sans` ✅
+3. `feat(datos): historial por periodo y resumen del Panel` + tests
+4. `feat(ui): Panel con cabecera grande y resumen 2×2 (ref2)`
+5. `feat(ui): Detalle con gráfica del historial, media/mín./máx. y selector de periodo`
+6. `feat(ui): pantalla Vista previa del hero con WebView`
+7. `style(ui): Formulario, Drawer y Acerca de con el nuevo tema`
+8. `docs: capturas antes/después, README, AI log y ESTADO`
 
 ### Definition of Done del sprint
 - [ ] Ningún color ni tamaño de texto fijo en los componentes: todo sale de `MaterialTheme`.
