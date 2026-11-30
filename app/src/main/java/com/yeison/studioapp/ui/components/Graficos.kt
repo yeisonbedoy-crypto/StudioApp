@@ -108,7 +108,10 @@ fun GraficaArea(
         val maximo = (puntos.max() * 1.15f).coerceAtLeast(1f)
         val margen = 8.dp.toPx()
         val alto = size.height - margen * 2
-        fun x(i: Int) = if (puntos.size == 1) size.width / 2 else size.width * i / (puntos.size - 1)
+        // Margen lateral para que el punto de la última comprobación no se corte en el borde.
+        val lateral = 10.dp.toPx()
+        val ancho = size.width - lateral * 2
+        fun x(i: Int) = if (puntos.size == 1) size.width / 2 else lateral + ancho * i / (puntos.size - 1)
         fun y(v: Int) = margen + alto - alto * v / maximo
 
         // Curva suave: segmentos cúbicos con los puntos de control a mitad de camino.

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -226,7 +227,7 @@ private fun Cabecera(ultimaComprobacion: Long?) {
             modifier = Modifier.weight(1f).semantics { heading() }
         )
         Spacer(Modifier.width(12.dp))
-        Column(horizontalAlignment = Alignment.Start) {
+        Column(Modifier.widthIn(max = 150.dp), horizontalAlignment = Alignment.Start) {
             Text(
                 stringResource(R.string.panel_ultima),
                 style = MaterialTheme.typography.labelMedium,
@@ -241,19 +242,20 @@ private fun Cabecera(ultimaComprobacion: Long?) {
                         modifier = Modifier.padding(12.dp)
                     )
                 } else {
-                    Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Hora arriba y "hace…" debajo: tarjeta estrecha para que el título no se parta.
+                    Column(Modifier.padding(6.dp)) {
                         Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
                             Text(
                                 Formatos.hora(ultimaComprobacion),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
                         Text(
                             haceCuanto(ultimaComprobacion),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(horizontal = 10.dp)
+                            modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp)
                         )
                     }
                 }

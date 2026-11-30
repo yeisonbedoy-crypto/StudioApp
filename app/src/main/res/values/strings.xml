@@ -217,4 +217,16 @@ proyectos</string>
         <item quantity="many">días</item>
         <item quantity="other">días</item>
     </plurals>
+
+    <!-- Sprint 12 · Detalle rediseñado (estructura de ref2) -->
+    <string name="detalle_historial">Tiempo de respuesta</string>
+    <string name="detalle_media">Media</string>
+    <string name="detalle_minimo">Mínimo</string>
+    <string name="detalle_maximo">Máximo</string>
+    <string name="detalle_sin_historial">Aún no hay comprobaciones en este periodo. Pulsa «Reintentar comprobación» para medirlo.</string>
+    <plurals name="cd_grafica">
+        <item quantity="one">Gráfica con %1$d comprobación, entre %2$d y %3$d ms</item>
+        <item quantity="many">Gráfica con %1$d comprobaciones, entre %2$d y %3$d ms</item>
+        <item quantity="other">Gráfica con %1$d comprobaciones, entre %2$d y %3$d ms</item>
+    </plurals>
 </resources>
