@@ -36,4 +36,12 @@ class FakeComprobador : ComprobadorSitio {
         orden += "analizar:$url"
         return analisis[url]
     }
+
+    /** Sprint 15: favicon (PNG simulado) por URL; se apunta en [orden] como "favicon:url". */
+    val favicons = mutableMapOf<String, ByteArray>()
+
+    override suspend fun favicon(url: String): ByteArray? {
+        orden += "favicon:$url"
+        return favicons[url]
+    }
 }

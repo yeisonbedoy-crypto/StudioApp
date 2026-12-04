@@ -117,6 +117,11 @@ class DetalleSitioViewModel(
             if (actualizado != null) {
                 withContext(ioDispatcher) { comprobador.analizar(actual.sitio.url) }
                     ?.let { repository.guardarAnalisis(actualizado.id, it) }
+                // Sprint 15: y el favicon, si aún no lo tiene o tiene más de 7 días.
+                if (repository.necesitaFavicon(actualizado.id)) {
+                    withContext(ioDispatcher) { comprobador.favicon(actual.sitio.url) }
+                        ?.let { repository.guardarFavicon(actualizado.id, it) }
+                }
             }
             _uiState.value =
                 if (actualizado != null) {
