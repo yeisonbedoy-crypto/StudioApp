@@ -10,11 +10,12 @@
 | | |
 |---|---|
 | **Fecha** | 2026-12-04 |
-| **Qué se hizo** | **Sprint 16:** botón **"Ver arreglo"** en la Salud web: genera el `vercel.json` con las cabeceras de seguridad que faltan (sin CSP) y lo copia. Antes se habló de cómo automatizar el mantenimiento (PR + preview de Vercel, MCP): queda en "Ideas". **Sprint 14:** la app precarga los **6 dominios propios** en lugar de los sitios de los mockups. **Sprint 15:** cada tarjeta muestra el **favicon** de su web (tabla `favicons` 1-1, migración 3→4, SVG con AndroidSVG) con el semáforo en la esquina, y la app tiene el **logo "S.App"** del autor como icono y en "Acerca de" (versión clara en modo oscuro) |
-| **Equipo** | **Nuevo PC:** el proyecto está en `D:\2º-año\PGL\…\StudioApp` (antes en `E:`). Git daba *dubious ownership* → arreglado con `safe.directory` global |
-| **Rama actual** | `main`, sincronizada con `origin` (Sprint 16 fusionado con `--no-ff`) |
-| **Último commit** | `merge: Sprint 16 · copiar arreglo` |
-| **Emulador** | En este PC **no están** `Pixel_API33` ni `Pixel_Small_API26`. AVD disponibles: `Pixel_10`, `Pixel_9a`, `Small_Phone`. El que se usó tiene **API 37** y **no trae `sqlite3`**. Su BD está en **versión 4** (migrada de verdad desde la 3), con los 6 dominios, su análisis y sus 6 favicons |
+| **Qué se hizo** | Primera sesión en el **PC nuevo**. **Sprint 14:** la app precarga los **6 dominios propios** en lugar de los sitios de los mockups. **Sprint 15:** **favicon** de cada web en su tarjeta (tabla `favicons` 1-1, migración 3→4, SVG con AndroidSVG) con el semáforo en la esquina, y **logo "S.App"** como icono de la app, en "Acerca de" y en el menú lateral (versión clara en modo oscuro). **Sprint 16:** botón **"Ver arreglo"** en la Salud web, que genera y copia el `vercel.json` con las cabeceras de seguridad que faltan (sin CSP). Se habló de cómo **automatizar el mantenimiento** (PR + preview de Vercel, MCP): queda en "Ideas" |
+| **Equipo** | El proyecto está en `D:\2º-año\PGL\…\StudioApp` (antes en `E:`). Git daba *dubious ownership* → arreglado con `safe.directory` global. Gradle necesita `-Dorg.gradle.java.home=…` y, si falla con `jlink`, `./gradlew --stop` antes (ver chuleta) |
+| **Rama actual** | `main`, sincronizada con `origin`. Ramas de hoy: `sprint/14-datos-propios`, `sprint/15-favicons-y-logo`, `fix/15-logo-menu`, `sprint/16-copiar-arreglo` (todas fusionadas con `--no-ff` y subidas) |
+| **Último commit** | `docs: cierre de la sesión del 04/12` |
+| **Emulador** | En este PC **no están** `Pixel_API33` ni `Pixel_Small_API26`; hay `Pixel_10`, `Pixel_9a` y `Small_Phone`. Se usó uno con **API 37**, que **no trae `sqlite3`**. Su BD está en **versión 4** (migrada de verdad desde la 3), con los 6 dominios, su análisis y sus 6 favicons. Quedó **abierto** al cerrar la sesión |
+| **Pendiente de respuesta** | ¿Las 6 webs están en GitHub conectadas a Vercel por Git? ¿Alguna clonada en este PC? ¿Fecha de entrega en Moodle? (para planificar la automatización y saber cuándo congelar el código) |
 
 ---
 
@@ -50,8 +51,9 @@
 
 ## Próximos pasos (por orden)
 
-0. **Yeison revisa la Salud web** en el emulador y decide qué arreglar en sus webs. La app ya lo señala: SEO completo en **dragocafe.es** (nota 25), `alt` en las **16 imágenes de emekicafes.com** y las 5 cabeceras de seguridad que faltan en cinco webs (se añaden en `vercel.json` → `headers`; renovaexp.org tiene las 6 y sirve de modelo).
-0. **(Sprint 16) Yeison aplica el arreglo de cabeceras** en sus 5 webs (Detalle → Salud web → Ver arreglo → Copiar → pegar en `vercel.json` → push) y comprueba con Reintentar que la seguridad sube a 30/35. La CSP, a mano y probándola antes en la preview de Vercel.
+0. **Yeison arregla sus webs con lo que señala la Salud web:**
+   - **Cabeceras de seguridad** en yeistudio, emekicafes, dragocafe, keyroncerrajeros y cerrajeroeficaz24h: Detalle → Salud web → **Ver arreglo** → Copiar → pegar en `vercel.json` → push → **Reintentar** (la seguridad debe subir a 30/35). La CSP, a mano y probándola antes en la preview de Vercel.
+   - **SEO completo de dragocafe.es** (nota 25) y **`alt` en las 16 imágenes de emekicafes.com**.
 0. **(Sprint 15) Yeison revisa los favicons y el logo** en el emulador. Posible ajuste: favicon también en la cabecera del Detalle. *(El logo del menú lateral ya está hecho: rama `fix/15-logo-menu`.)*
 0. **(Sprint 12) Yeison revisa el rediseño** en el emulador (Panel, Detalle, Vista previa, modo oscuro) y dice qué ajustar. Ideas posibles: barras del resumen en escala relativa, un `PullToRefresh`, animación de entrada de las fichas.
 1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest`, `AnalisisDaoTest` y `MigracionTest` con 5 tests) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. **En el PC nuevo no existen esos AVD: hay que crear uno con API 26 desde el Device Manager.** *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
