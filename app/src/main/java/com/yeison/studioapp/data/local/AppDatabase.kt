@@ -110,7 +110,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     NOMBRE_BD
                 )
-                    .addCallback(DatosEjemplo)   // precarga los sitios de los mockups la primera vez
+                    .addCallback(DatosEjemplo)   // precarga los 6 dominios propios la primera vez
                     .addMigrations(MIGRACION_1_2, MIGRACION_2_3) // conserva los datos al actualizar desde la 1 o la 2
                     .build()
                     .also { INSTANCE = it }

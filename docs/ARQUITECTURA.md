@@ -44,7 +44,7 @@ Explica cómo funciona la app por dentro con las clases tal como han quedado en 
 | `AnalisisEntity` (Sprint 13) | `@Entity(tableName = "analisis")` | Último análisis de salud web. `sitioId` es **clave primaria y foránea** (relación 1-1, CASCADE). Solo datos medidos: stack, hosting, título, descripción, og:image, schema, robots, sitemap, cabeceras de seguridad, http→https, idioma, viewport, imágenes y sin `alt` |
 | `AnalisisDao` (Sprint 13) | `@Dao` | `guardar` (`@Upsert`: inserta o sustituye), `obtener(sitioId)`, `observarTodos(): Flow` |
 | `AppDatabase` | `@Database`, Singleton | `@Volatile` + `synchronized` con doble comprobación, `applicationContext`. **Versión 3**: `MIGRACION_1_2` (Sprint 11, tabla `comprobaciones` e índice) y `MIGRACION_2_3` (Sprint 13, tabla `analisis`); esquemas exportados en `app/schemas/` (1, 2 y 3.json) |
-| `DatosEjemplo` | `RoomDatabase.Callback` | `onCreate` inserta los 5 sitios de los mockups con `ContentValues` (solo la primera vez) |
+| `DatosEjemplo` | `RoomDatabase.Callback` | `onCreate` inserta los 6 dominios propios del autor con `ContentValues`, sin métricas (solo la primera vez). Hasta el Sprint 13 eran los 5 sitios de los mockups |
 | `SitioRepository` | Única puerta a los datos | Además del CRUD, `registrarComprobacion(id, resultado)`: en **una transacción** relee el sitio, inserta la comprobación en el historial, purga lo de más de 30 días, recalcula `uptime30d` y guarda la caducidad SSL leída. `contarComprobaciones` para el Detalle |
 
 **Para la defensa:**

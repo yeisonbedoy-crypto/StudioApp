@@ -1094,3 +1094,35 @@ Hasta ahora StudioApp responde a **"¿mi web está viva?"**: estado, ms, SSL y u
 - Al terminar, la unidad externa `E:` (donde está el proyecto) se desconectó y el emulador se cerró. Mientras tanto no se pudo abrir el repositorio.
 - Tras reconectarla se comprobó con `git status` y `git fetch`: árbol limpio y `main` igual que `origin/main` (`fd2f62b`). No se perdió ningún cambio, porque el Sprint 13 ya estaba fusionado y subido.
 - **Lección:** subir (*push*) al cerrar cada sprint protege el trabajo frente a fallos del disco externo. Se añade el aviso a la chuleta de `ESTADO.md`.
+
+---
+
+## Sprint 14 · Precarga de los proyectos propios
+
+**Fecha:** 2026-12-04 · **Rama:** `sprint/14-datos-propios`
+
+### Por qué
+Al abrir el proyecto en otro PC con un emulador nuevo, la app mostraba otra vez los 5 sitios inventados de los mockups (`tienda-ana.es`, `app-reservas.io`…). Los 6 dominios propios solo existían en la base de datos del emulador antiguo, cargados a mano con SQL. `DatosEjemplo.onCreate` se ejecuta **solo cuando se crea la BD**, así que en un dispositivo nuevo, o tras desinstalar la app, siempre volvían los genéricos.
+
+### Qué cambia
+| Cambio | Archivo | Commit |
+|---|---|---|
+| La precarga inserta los 6 dominios propios (yeistudio.com como favorito) en estado `DESCONOCIDO` y sin métricas | `data/local/DatosEjemplo.kt` | `feat(data): precargar los 6 dominios propios en lugar de los sitios de los mockups` |
+
+- **Sin métricas inventadas.** Antes se precargaban ms, uptime, SSL, dominio y deploy de mentira para que el Panel se pareciera al mockup. Desde los Sprints 11 y 13 esos datos son reales, así que solo se guarda lo que el usuario escribiría en el formulario. Lo demás aparece al pulsar ↻.
+- **No hace falta migración:** el esquema no cambia. Las instalaciones que ya existen conservan sus datos; solo afecta a las BD nuevas.
+- **Los tests no cambian:** ninguno usa la precarga (cada test inserta sus propios datos).
+
+### Verificación
+| Prueba | Resultado |
+|---|---|
+| `assembleDebug` + `lintDebug` | ✅ compila, 0 errores |
+| Instalar, borrar los datos (`pm clear`) y abrir | ✅ el Panel muestra "6 sitios", todos "Pendiente de la primera comprobación", yeistudio.com como favorito |
+
+### Cómo explicarlo en la defensa
+- **"¿Por qué al principio había datos inventados?"** Para comprobar que el Panel reproducía el mockup 01 antes de tener comprobaciones reales. Cuando la app empezó a obtener los datos reales, ya no tenía sentido inventarlos.
+- **"¿Por qué no aparecen si ya tengo la app instalada?"** Porque `RoomDatabase.Callback.onCreate` solo se ejecuta al crear el archivo de la BD, no en cada arranque. Para verlos hay que borrar los datos de la app o reinstalarla.
+
+### Cambio de equipo
+- El proyecto está ahora en `D:` (antes en la unidad externa `E:`) y lo abre otro usuario de Windows. Git lo rechazaba por *dubious ownership*; se arregló con `git config --global --add safe.directory <ruta>`.
+- Este PC no tiene los AVD `Pixel_API33` ni `Pixel_Small_API26`. Se usa un emulador con API 37, que **no trae `sqlite3`**: para tocar la BD a mano hay que copiarla al PC (`adb exec-out run-as … cat`), editarla con Python y volver a subirla.

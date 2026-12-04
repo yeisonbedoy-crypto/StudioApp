@@ -9,12 +9,12 @@
 
 | | |
 |---|---|
-| **Fecha** | 2026-11-30 |
-| **Qué se hizo** | Sprints 12 y 13 completos. **Sprint 13 "Salud web":** en cada comprobación la app analiza la tecnología, el SEO, la seguridad y la accesibilidad de cada web (tabla `analisis` 1-1, migración 2→3), con una nota de 0 a 100 y la lista de problemas en el Detalle, y la media en el Panel. Antes: arreglo de la Vista previa (WebView `MATCH_PARENT`) y el rediseño del Sprint 12 |
-| **Rama actual** | `main`, sincronizada con `origin` (Sprint 13 fusionado con `--no-ff`) |
-| **Último commit** | `merge: Sprint 13 · salud web` |
-| **Emulador** | Pixel 7 API 33, ahora con **4 GB de RAM, 4 núcleos y GPU host**. Su BD tiene los **6 dominios propios** (yeistudio.com, emekicafes.com, dragocafe.es, keyroncerrajeros.es, cerrajeroeficaz24h.com, renovaexp.org). **BD en versión 3**, ya migrada, con el análisis de las 6 webs. **Quedó cerrado** al terminar la sesión: arrancarlo con la chuleta |
-| **Cierre** | Al cerrar, la unidad externa `E:` se desconectó un momento. Tras reconectarla se comprobó con `git status` y `git fetch`: árbol limpio, `main` igual que `origin/main` (`fd2f62b`). **No se perdió nada** |
+| **Fecha** | 2026-12-04 |
+| **Qué se hizo** | **Sprint 14 "Precarga de los proyectos propios":** la app ya no precarga los 5 sitios inventados de los mockups, sino los **6 dominios propios** (sin métricas; se rellenan con ↻). Así cualquier emulador o móvil nuevo arranca con las webs reales sin cargar SQL a mano |
+| **Equipo** | **Nuevo PC:** el proyecto está en `D:\2º-año\PGL\…\StudioApp` (antes en `E:`). Git daba *dubious ownership* → arreglado con `safe.directory` global |
+| **Rama actual** | `main`, sincronizada con `origin` (Sprint 14 fusionado con `--no-ff`) |
+| **Último commit** | `merge: Sprint 14 · precarga de los proyectos propios` |
+| **Emulador** | En este PC **no están** `Pixel_API33` ni `Pixel_Small_API26`. AVD disponibles: `Pixel_10`, `Pixel_9a`, `Small_Phone`. El que se usó tiene **API 37** y **no trae `sqlite3`**. Su BD tiene los 6 dominios propios, creados por la nueva precarga y pendientes de la primera ↻ |
 
 ---
 
@@ -22,12 +22,13 @@
 
 | Indicador | Valor |
 |---|---|
-| Sprints terminados | 0–13 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`) |
+| Sprints terminados | 0–14 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`) |
 | Base de datos | Room **versión 3**: `sitios` + `comprobaciones` (1-N) + `analisis` (1-1), todas con CASCADE. Esquemas en `app/schemas/` |
 | Tests unitarios | ✅ 56/56 |
 | Tests instrumentados | ✅ 17/17 en API 33 · ⚠️ en API 26 solo están pasados los 7 de `SitioDaoTest` (Sprint 9) |
 | Lint | ✅ 0 errores (avisos de versiones nuevas: decisión de no actualizar) |
-| Documentación | README, BITACORA (sprints 0–13), ARQUITECTURA, AI_LOG al día |
+| Documentación | README, BITACORA (sprints 0–14), ARQUITECTURA, AI_LOG al día |
+| Datos iniciales | `DatosEjemplo` precarga los 6 dominios propios (Sprint 14). Los sitios de los mockups ya no se cargan |
 | Diseño | Skill UI/UX Pro Max (`python .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --stack jetpack-compose`); referencias en `docs/capturas/referencias/` |
 | Repo | https://github.com/yeisonbedoy-crypto/StudioApp |
 
@@ -49,7 +50,7 @@
 
 0. **Yeison revisa la Salud web** en el emulador y decide qué arreglar en sus webs. La app ya lo señala: SEO completo en **dragocafe.es** (nota 25), `alt` en las **16 imágenes de emekicafes.com** y las 5 cabeceras de seguridad que faltan en cinco webs (se añaden en `vercel.json` → `headers`; renovaexp.org tiene las 6 y sirve de modelo).
 0. **(Sprint 12) Yeison revisa el rediseño** en el emulador (Panel, Detalle, Vista previa, modo oscuro) y dice qué ajustar. Ideas posibles: barras del resumen en escala relativa, un `PullToRefresh`, animación de entrada de las fichas.
-1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest`, `AnalisisDaoTest` y `MigracionTest` con 3 tests) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
+1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest`, `AnalisisDaoTest` y `MigracionTest` con 3 tests) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. **En el PC nuevo no existen esos AVD: hay que crear uno con API 26 desde el Device Manager.** *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
 2. **Decisiones pendientes de Yeison:**
    - [ ] ¿Añadir la **BottomBar** "Sitios · Avisos · Ajustes" de la maqueta HTML? Ahora solo hay Drawer, justificado en el README.
    - [ ] ¿Mover el proyecto a una **ruta sin tildes ni `º`** (p. ej. `E:\PGL\StudioApp`)? Arreglaría los tests unitarios dentro de Android Studio.
@@ -93,6 +94,8 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 - **`WebView` dentro de `AndroidView`: siempre con `LayoutParams` `MATCH_PARENT`.** Con el `WRAP_CONTENT` por defecto, `vh`/`dvh` valen 0 y las webs pierden el hero o salen en blanco (arreglo del 30/11).
 - **Si el emulador va lento:** la RAM y los núcleos están en `%USERPROFILE%\.android\avd\Pixel_API33.avd\config.ini` (`hw.ramSize`, `hw.cpu.ncore`). La copia anterior está en `config.ini.bak-sprint12`. Cerrar los AVD de API 37 si están abiertos.
 - **Ver la BD del emulador:** `adb shell "run-as com.yeison.studioapp sqlite3 databases/studioapp.db 'SELECT * FROM sitios;'"` (en Git Bash anteponer `MSYS_NO_PATHCONV=1`).
+- **Desde el Sprint 14 ya no hace falta recargar nada:** en un emulador nuevo, o tras `adb shell pm clear com.yeison.studioapp`, la app crea la BD con los 6 dominios. El SQL de abajo solo sirve para la BD de una instalación antigua que todavía tenga los sitios de los mockups.
+- **Emulador sin `sqlite3` (API 37 de este PC):** cerrar la app, copiar la BD al PC con `adb exec-out run-as com.yeison.studioapp cat databases/studioapp.db > studioapp.db` (y también `-wal` y `-shm`), editarla con el `sqlite3` de Python, subirla con `adb push` a `/data/local/tmp/` y copiarla con `run-as … cp` (borrando antes `-wal` y `-shm`).
 - **Recargar los proyectos reales en el emulador (desde el Sprint 12, solo dominios propios `.com`/`.es`/`.org`; sin `*.vercel.app`):** guardar esto como `reales.sql`, cerrar la app (`adb shell am force-stop com.yeison.studioapp`), `adb push reales.sql /data/local/tmp/` y `adb shell "run-as com.yeison.studioapp sh -c 'sqlite3 databases/studioapp.db < /data/local/tmp/reales.sql'"`:
   ```sql
   INSERT INTO sitios (nombre,url,cliente,estado,ultimoDeploy,monitorizado,favorito) VALUES
@@ -118,3 +121,4 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 | 2026-11-30 | Sprint 13 · Salud web | Tabla `analisis` 1-1 + migración 2→3, analizador y puntuación, tarjeta y ficha; notas reales 25–100 |
 | 2026-11-30 | Arreglo de la Vista previa | dragocafe en blanco y yeistudio/emekicafes sin hero: causa `WRAP_CONTENT` del WebView, arreglado con `MATCH_PARENT` |
 | 2026-11-30 | Cierre de sesión | Desconexión momentánea de la unidad `E:`; repo verificado tras reconectar (limpio y sincronizado), documentado aquí y en la bitácora |
+| 2026-12-04 | Sprint 14 · Precarga de los proyectos propios | Nuevo PC (proyecto en `D:`, `safe.directory`); los 6 dominios se precargan en lugar de los sitios de los mockups |
