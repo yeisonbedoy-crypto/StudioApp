@@ -42,6 +42,12 @@ fun interface ComprobadorSitio {
      * Null si no se pudo analizar. Por defecto no analiza (los dobles de prueba antiguos no lo necesitan).
      */
     suspend fun analizar(url: String): AnalisisEntity? = null
+
+    /**
+     * Sprint 15: descarga el favicon de la web y lo devuelve como PNG cuadrado, o null si no tiene
+     * o no se pudo leer. Por defecto no descarga nada (los dobles de prueba no lo necesitan).
+     */
+    suspend fun favicon(url: String): ByteArray? = null
 }
 
 /**
@@ -53,6 +59,8 @@ fun interface ComprobadorSitio {
  * - Sprint 13, [analizar]: GET aparte que lee las cabeceras y el HTML (máx. 1,5 MB), más tres peticiones
  *   pequeñas: robots.txt, el sitemap y un HEAD a la versión http://. Si alguna falla, ese dato queda
  *   "sin comprobar" (null).
+ * - Sprint 15, [favicon]: lee el HTML, elige el mejor icono con [Favicons] y lo convierte con
+ *   [RasterizadorIcono]. Solo se llama si el sitio no tiene icono o tiene más de 7 días.
  * - Necesita el permiso INTERNET (declarado en el Manifest desde el Sprint 0).
  */
 class HttpComprobadorSitio(
@@ -135,6 +143,39 @@ class HttpComprobadorSitio(
         null
     }
 
+    override suspend fun favicon(url: String): ByteArray? = withContext(Dispatchers.IO) {
+        var conexion: HttpURLConnection? = null
+        try {
+            conexion = abrir(url)
+            if (conexion.responseCode !in 200..299) return@withContext null
+            val html = leerTexto(conexion, MAX_HTML)
+            // Se prueban como mucho 4 iconos: si el mejor falla (404, formato raro), se pasa al siguiente.
+            Favicons.candidatos(html, conexion.url.toString())
+                .take(MAX_INTENTOS_ICONO)
+                .firstNotNullOfOrNull(::descargarIcono)
+        } catch (e: Exception) {
+            null
+        } finally {
+            conexion?.disconnect()
+        }
+    }
+
+    /** Descarga un icono (máx. 512 KB) y lo convierte a PNG; null si no es una imagen válida. */
+    private fun descargarIcono(url: String): ByteArray? {
+        var c: HttpURLConnection? = null
+        return try {
+            c = abrir(url)
+            if (c.responseCode !in 200..299) return null
+            val bytes = leerBytes(c, MAX_ICONO)
+            if (bytes.isEmpty()) return null
+            RasterizadorIcono.aPng(bytes, Favicons.esSvg(c.contentType, url, bytes))
+        } catch (e: Exception) {
+            null
+        } finally {
+            c?.disconnect()
+        }
+    }
+
     /** GET corto: devuelve (código, primeros 64 KB del cuerpo) o null si falla la red. */
     private fun pedir(url: String): Pair<Int, String>? {
         var c: HttpURLConnection? = null
@@ -184,6 +225,9 @@ class HttpComprobadorSitio(
 
     /** Lee como mucho [maximo] bytes del cuerpo (una web enorme no debe llenar la memoria). */
     private fun leerTexto(conexion: HttpURLConnection, maximo: Int): String =
+        String(leerBytes(conexion, maximo), Charsets.UTF_8)
+
+    private fun leerBytes(conexion: HttpURLConnection, maximo: Int): ByteArray =
         conexion.inputStream.use { entrada ->
             val buffer = ByteArray(maximo)
             var leidos = 0
@@ -192,12 +236,16 @@ class HttpComprobadorSitio(
                 if (n < 0) break
                 leidos += n
             }
-            String(buffer, 0, leidos, Charsets.UTF_8)
+            buffer.copyOf(leidos)
         }
 
     companion object {
         /** Máximo de HTML que se descarga para analizar (las webs del autor pesan 40-220 KB). */
         private const val MAX_HTML = 1_500_000
+
+        /** Sprint 15: tamaño máximo de un icono y cuántos se prueban antes de rendirse. */
+        private const val MAX_ICONO = 512 * 1024
+        private const val MAX_INTENTOS_ICONO = 4
 
         /** Las peticiones extra del análisis esperan menos que la comprobación principal. */
         private const val TIMEOUT_EXTRA_MS = 5_000
