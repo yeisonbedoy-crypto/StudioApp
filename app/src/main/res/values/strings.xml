@@ -54,6 +54,7 @@
     <string name="dialogo_borrar_titulo">¿Borrar sitio?</string>
     <string name="dialogo_borrar_texto">Se eliminará %1$s y sus datos de monitorización.</string>
     <string name="btn_borrar">Borrar</string>
+    <string name="btn_cerrar">Cerrar</string>
     <string name="btn_cancelar">Cancelar</string>
 
     <!-- Formulario de alta / edición (fase 2) -->
@@ -238,6 +239,15 @@ proyectos</string>
     <string name="problema_sin_schema">Sin datos estructurados (schema.org)</string>
     <string name="problema_sin_robots">No hay robots.txt</string>
     <string name="problema_sin_sitemap">No hay sitemap.xml</string>
+    <!-- Sprint 16: "Copiar arreglo" de las cabeceras de seguridad -->
+    <string name="arreglo_ver">Ver arreglo</string>
+    <string name="arreglo_titulo">Arreglo: cabeceras de seguridad</string>
+    <string name="arreglo_instrucciones_vercel">Pega este bloque en el archivo vercel.json de la raíz del proyecto (créalo si no existe; si ya tiene contenido, añade la clave \"headers\"). Haz push y, cuando Vercel publique, pulsa Reintentar.</string>
+    <string name="arreglo_instrucciones_netlify">Pega esto en el archivo _headers de la carpeta que publica Netlify (créalo si no existe). Haz push y, cuando se publique, pulsa Reintentar.</string>
+    <string name="arreglo_instrucciones_lista">Añade estas cabeceras en la configuración del servidor o CDN de la web y después pulsa Reintentar.</string>
+    <string name="arreglo_aviso_csp">No incluye Content-Security-Policy: indica desde qué sitios puede cargar la web scripts, fuentes e imágenes, y es distinta en cada web. Una genérica podría bloquear sus propios recursos, así que hay que escribirla a mano.</string>
+    <string name="arreglo_copiar">Copiar</string>
+    <string name="arreglo_copiado">Copiado</string>
     <plurals name="problema_faltan_cabeceras">
         <item quantity="one">Falta %d de las 6 cabeceras de seguridad</item>
         <item quantity="many">Faltan %d de las 6 cabeceras de seguridad</item>

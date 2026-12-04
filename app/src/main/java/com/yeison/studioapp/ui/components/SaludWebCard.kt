@@ -1,6 +1,7 @@
 package com.yeison.studioapp.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
@@ -22,9 +24,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,6 +42,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yeison.studioapp.R
 import com.yeison.studioapp.data.local.AnalisisEntity
+import com.yeison.studioapp.data.network.Arreglo
+import com.yeison.studioapp.data.network.Arreglos
 import com.yeison.studioapp.data.network.BloqueSalud
 import com.yeison.studioapp.data.network.Problema
 import com.yeison.studioapp.data.network.SaludWeb
@@ -44,7 +53,7 @@ import com.yeison.studioapp.util.Formatos
 
 /**
  * Sprint 13 · Tarjeta "Salud web" del Detalle: nota de 0 a 100, una barra por bloque, el stack
- * detectado y la lista de problemas concretos. La puntuación la calcula [SaludWeb] (lógica pura);
+ * detectado y la lista de problemas concretos (Sprint 16: con "Ver arreglo" en las cabeceras). La puntuación la calcula [SaludWeb] (lógica pura);
  * aquí solo se pinta.
  *
  * @param analisis null si el sitio aún no se ha analizado (nunca se ha pulsado ↻ / Reintentar).
@@ -70,7 +79,7 @@ fun SaludWebCard(analisis: AnalisisEntity?, modifier: Modifier = Modifier) {
             Nota(salud.puntuacion, salud.porBloque)
             Tecnologia(analisis)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Problemas(salud.problemas)
+            Problemas(salud.problemas, Arreglos.cabeceras(analisis))
             Text(
                 stringResource(R.string.salud_analizado, Formatos.fechaHora(analisis.momento)) +
                     stringResource(R.string.separador_punto) + stringResource(R.string.salud_limite),
@@ -180,9 +189,19 @@ private fun Chip(texto: String) {
     }
 }
 
-/** "Por mejorar (4)" con un aviso por línea, o "Sin problemas detectados". */
+/**
+ * "Por mejorar (4)" con un aviso por línea, o "Sin problemas detectados".
+ *
+ * Sprint 16: debajo de "Faltan N cabeceras de seguridad" aparece "Ver arreglo" si hay alguna que se
+ * pueda generar ([arregloCabeceras] no es null); abre [ArregloDialog] con el código para copiar.
+ */
 @Composable
-private fun Problemas(problemas: List<Problema>) {
+private fun Problemas(problemas: List<Problema>, arregloCabeceras: Arreglo?) {
+    // rememberSaveable: si se gira la pantalla con el diálogo abierto, sigue abierto.
+    var verArreglo by rememberSaveable { mutableStateOf(false) }
+    if (verArreglo && arregloCabeceras != null) {
+        ArregloDialog(arregloCabeceras, onCerrar = { verArreglo = false })
+    }
     if (problemas.isEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.CheckCircle, contentDescription = null, tint = StudioTema.estados.ok.texto)
@@ -211,6 +230,17 @@ private fun Problemas(problemas: List<Problema>) {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (p.tipo == TipoProblema.FALTAN_CABECERAS && arregloCabeceras != null) {
+                        OutlinedButton(
+                            onClick = { verArreglo = true },
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(top = 6.dp)
+                        ) {
+                            Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.arreglo_ver), style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
                 }
             }
         }
