@@ -1179,6 +1179,11 @@ Al abrir el proyecto en otro PC con un emulador nuevo, la app mostraba otra vez 
 1. **keyroncerrajeros.es no traía icono.** Su favicon es relativo (`href="favicon.svg"`) y la página no redirige, así que su URL queda sin `/` final: `https://keyroncerrajeros.es`. La clase `URI` de Java une mal esa combinación y daba `https://keyroncerrajeros.esfavicon.svg`. Se añade la `/` cuando la ruta está vacía, con un test para este caso.
 2. **Primera prueba sin iconos:** el toque automático en ↻ cayó fuera del botón porque la lista estaba desplazada, y no se lanzó la comprobación (no era un fallo de la app). Se confirmó con logs temporales, que se quitaron después.
 
+### Ajuste: logo en el menú lateral (rama `fix/15-logo-menu`)
+A petición del autor, el avatar circular "YB" de la cabecera del menú lateral se sustituye por el logo (64 dp de alto, con la misma versión clara en modo oscuro). Se borra el texto `drawer_iniciales`, que se había quedado sin usar. Compila, Lint 0 errores, comprobado en claro y oscuro.
+
+![Menú lateral con el logo](capturas/app/sprint15_api37_menu_logo.png)
+
 ### Cómo explicarlo en la defensa
 - **"¿De dónde saca la app el favicon?"** Del HTML de la web: las etiquetas `<link rel="icon">` y `<link rel="apple-touch-icon">`. Si no hay ninguna, prueba `/favicon.ico`, que es donde lo buscan los navegadores.
 - **"¿Por qué una cuarta tabla y una migración?"** Para que el icono se vea sin conexión y se borre con el sitio. Cambiar el esquema obliga a subir la versión y escribir la migración; nunca `fallbackToDestructiveMigration`, que borraría los sitios del usuario.

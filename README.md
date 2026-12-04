@@ -54,7 +54,7 @@ Tests:
 | **Reintentar comprobación** de un sitio | Detalle |
 | **Alta y edición** con validación (URL `https://`, fechas `AAAA-MM-DD` o calendario) | Formulario |
 | **Modo sin conexión:** banner con la antigüedad de los datos y comprobaciones desactivadas; Room actúa de caché | Panel y Detalle |
-| Menú lateral con perfil, y pantalla **Acerca de** con el logo de la app (versión clara en modo oscuro) | Drawer |
+| Menú lateral y pantalla **Acerca de**, los dos con el logo de la app (versión clara en modo oscuro) | Drawer |
 | **Icono de la app** con el logo propio "S.App" (icono adaptativo + capa monocroma para Android 13+) (Sprint 15) | Escritorio del móvil |
 
 ## 3. Alcance de los mockups de la UT1 implementado en el MVP

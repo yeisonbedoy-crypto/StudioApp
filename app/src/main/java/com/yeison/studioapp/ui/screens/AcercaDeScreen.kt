@@ -29,7 +29,7 @@ import com.yeison.studioapp.ui.theme.StudioAppTheme
 
 /**
  * Pantalla "Acerca de": maquetación estática (fase 1) con el logo de la app (Sprint 15; antes, un
- * avatar circular con borde, que sigue en la cabecera del menú lateral), descripción de la app, autor, tecnologías y versión. Todos los textos vienen de strings.xml.
+ * avatar circular con borde), descripción de la app, autor, tecnologías y versión. Todos los textos vienen de strings.xml.
  */
 @Composable
 fun AcercaDeScreen(onAbrirMenu: () -> Unit) {

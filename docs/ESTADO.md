@@ -51,7 +51,7 @@
 ## Próximos pasos (por orden)
 
 0. **Yeison revisa la Salud web** en el emulador y decide qué arreglar en sus webs. La app ya lo señala: SEO completo en **dragocafe.es** (nota 25), `alt` en las **16 imágenes de emekicafes.com** y las 5 cabeceras de seguridad que faltan en cinco webs (se añaden en `vercel.json` → `headers`; renovaexp.org tiene las 6 y sirve de modelo).
-0. **(Sprint 15) Yeison revisa los favicons y el logo** en el emulador. Posibles ajustes: favicon también en la cabecera del Detalle; logo en la cabecera del menú lateral (ahora tiene el avatar "YB").
+0. **(Sprint 15) Yeison revisa los favicons y el logo** en el emulador. Posible ajuste: favicon también en la cabecera del Detalle. *(El logo del menú lateral ya está hecho: rama `fix/15-logo-menu`.)*
 0. **(Sprint 12) Yeison revisa el rediseño** en el emulador (Panel, Detalle, Vista previa, modo oscuro) y dice qué ajustar. Ideas posibles: barras del resumen en escala relativa, un `PullToRefresh`, animación de entrada de las fichas.
 1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest`, `AnalisisDaoTest` y `MigracionTest` con 5 tests) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. **En el PC nuevo no existen esos AVD: hay que crear uno con API 26 desde el Device Manager.** *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
 2. **Decisiones pendientes de Yeison:**
@@ -80,7 +80,7 @@
 ```
 Esperar a que termine de arrancar; justo al encenderse todavía no resuelve. El AVD `Pixel_Small_API26` funciona sin opciones especiales.
 
-**Gradle desde la terminal** (Git Bash, en la raíz del proyecto). En el PC nuevo hace falta también `-Dorg.gradle.java.home=…`: si no, Gradle coge el Java de la extensión de VS Code, que no trae `jlink`, y falla:
+**Gradle desde la terminal** (Git Bash, en la raíz del proyecto). En el PC nuevo hace falta también `-Dorg.gradle.java.home=…`: si no, Gradle coge el Java de la extensión de VS Code, que no trae `jlink`, y falla. Si aun así falla con `jlink … does not exist`, es que la extensión de Java de VS Code dejó abierto un proceso de Gradle con su Java: ejecutar antes `./gradlew --stop`:
 ```
 export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
 ./gradlew "-Dorg.gradle.java.home=C:/Program Files/Android/Android Studio/jbr" -Porg.gradle.java.installations.auto-detect=false -Porg.gradle.java.installations.auto-download=false "-Porg.gradle.java.installations.paths=C:/Program Files/Android/Android Studio/jbr" <tarea>
