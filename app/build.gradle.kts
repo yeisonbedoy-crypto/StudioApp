@@ -72,6 +72,7 @@ dependencies {
     // Persistencia local con Room (+ soporte de corrutinas/Flow en room-ktx)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.androidsvg)   // Sprint 15: favicons en SVG
     ksp(libs.androidx.room.compiler)
 
     // Pruebas

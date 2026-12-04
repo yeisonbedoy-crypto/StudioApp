@@ -138,6 +138,7 @@
     <string name="cd_quitar_favorito">Quitar de favoritos</string>
     <string name="cd_borrar">Borrar sitio</string>
     <string name="cd_estado">Estado: %1$s</string>
+    <string name="cd_logo">Logo de StudioApp</string>
 
     <!-- Errores -->
     <string name="error_sitio_no_encontrado">No se ha encontrado el sitio.</string>

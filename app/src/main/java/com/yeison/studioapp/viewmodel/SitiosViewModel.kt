@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
  * @property saludMedia nota media de salud web (0-100) de los sitios analizados (Sprint 13).
  * @property avisosSalud número total de problemas de salud web entre todos los sitios.
  * @property puntuacionesSalud nota de cada sitio analizado, en el orden de la lista (barras de la ficha).
+ * @property favicons icono PNG de cada sitio que ya lo tiene, por id (Sprint 15). La tarjeta lo decodifica.
  */
 data class PanelUiState(
     val sitios: List<SitioEntity> = emptyList(),
@@ -57,7 +58,8 @@ data class PanelUiState(
     val sslMasProximoDias: Int? = null,
     val saludMedia: Int? = null,
     val avisosSalud: Int = 0,
-    val puntuacionesSalud: List<Int> = emptyList()
+    val puntuacionesSalud: List<Int> = emptyList(),
+    val favicons: Map<Int, ByteArray> = emptyMap()
 )
 
 /**
@@ -84,11 +86,11 @@ class SitiosViewModel(
         conectividad.hayConexion.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     val uiState: StateFlow<PanelUiState> =
-        // combine admite como mucho 5 flujos con tipos distintos: sitios y análisis se juntan antes en un Pair.
+        // combine admite como mucho 5 flujos con tipos distintos: los tres de Room se juntan antes en un Triple.
         combine(
-            combine(repository.sitios, repository.analisis, ::Pair),
+            combine(repository.sitios, repository.analisis, repository.favicons, ::Triple),
             busqueda, soloCaidos, hayConexion, comprobando
-        ) { (lista, analisis), texto, caidos, red, comp ->
+        ) { (lista, analisis, iconos), texto, caidos, red, comp ->
             val salud = saludEnOrden(lista, analisis)
             PanelUiState(
                 sitios = lista
@@ -111,7 +113,8 @@ class SitiosViewModel(
                 sslMasProximoDias = lista.mapNotNull { it.sslCaducaEpochDay }.minOrNull()?.let { Formatos.diasHasta(it) },
                 saludMedia = salud.takeIf { it.isNotEmpty() }?.let { s -> Math.round(s.map { it.puntuacion }.average()).toInt() },
                 avisosSalud = salud.sumOf { it.problemas.size },
-                puntuacionesSalud = salud.map { it.puntuacion }
+                puntuacionesSalud = salud.map { it.puntuacion },
+                favicons = iconos
             )
         }.stateIn(
             scope = viewModelScope,
@@ -181,9 +184,15 @@ class SitiosViewModel(
                 }
                 // Fase 2 (Sprint 13): analizar la salud web cuando ya no se mide nada, para que la
                 // descarga de los HTML no infle los ms de otros sitios.
+                // Sprint 15: en la misma fase, el favicon de los sitios que no lo tienen (o lo tienen viejo).
                 coroutineScope {
                     aComprobar.map { sitio ->
-                        async { comprobador.analizar(sitio.url)?.let { repository.guardarAnalisis(sitio.id, it) } }
+                        async {
+                            comprobador.analizar(sitio.url)?.let { repository.guardarAnalisis(sitio.id, it) }
+                            if (repository.necesitaFavicon(sitio.id)) {
+                                comprobador.favicon(sitio.url)?.let { repository.guardarFavicon(sitio.id, it) }
+                            }
+                        }
                     }.awaitAll()
                 }
             } finally {

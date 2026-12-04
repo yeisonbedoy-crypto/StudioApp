@@ -4,10 +4,13 @@ import com.yeison.studioapp.data.local.AnalisisDao
 import com.yeison.studioapp.data.local.AnalisisEntity
 import com.yeison.studioapp.data.local.ComprobacionDao
 import com.yeison.studioapp.data.local.ComprobacionEntity
+import com.yeison.studioapp.data.local.FaviconDao
+import com.yeison.studioapp.data.local.FaviconEntity
 import com.yeison.studioapp.data.local.SitioDao
 import com.yeison.studioapp.data.local.SitioEntity
 import com.yeison.studioapp.data.network.ResultadoComprobacion
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 
 /**
@@ -28,6 +31,7 @@ class SitioRepository(
     private val sitioDao: SitioDao,
     private val comprobacionDao: ComprobacionDao,
     private val analisisDao: AnalisisDao,
+    private val faviconDao: FaviconDao,
     private val transaccion: Transaccion = { bloque -> bloque() }
 ) {
 
@@ -40,6 +44,10 @@ class SitioRepository(
     val analisis: Flow<List<AnalisisEntity>> = analisisDao.observarTodos()
 
     suspend fun obtenerAnalisis(id: Int): AnalisisEntity? = analisisDao.obtener(id)
+
+    /** Sprint 15: icono PNG de cada sitio que ya lo tiene (clave = id del sitio), reactivo. */
+    val favicons: Flow<Map<Int, ByteArray>> =
+        faviconDao.observarTodos().map { lista -> lista.associate { it.sitioId to it.png } }
 
     suspend fun insertar(sitio: SitioEntity): Long = sitioDao.insertar(sitio)
 
@@ -123,7 +131,26 @@ class SitioRepository(
         }
     }
 
+    /**
+     * Sprint 15: ¿hay que descargar el icono? Sí si el sitio aún no tiene, o si tiene más de 7 días
+     * (por si la web lo cambia). Así no se descarga en cada ↻: un icono casi nunca cambia.
+     */
+    suspend fun necesitaFavicon(id: Int, ahora: Long = System.currentTimeMillis()): Boolean =
+        faviconDao.momento(id)?.let { ahora - it > VIGENCIA_FAVICON_MS } ?: true
+
+    /** Sprint 15: guarda el icono (sustituye al anterior). Si el sitio se borró entretanto, no guarda nada. */
+    suspend fun guardarFavicon(id: Int, png: ByteArray, ahora: Long = System.currentTimeMillis()) {
+        transaccion {
+            if (sitioDao.obtenerPorId(id) != null) {
+                faviconDao.guardar(FaviconEntity(sitioId = id, momento = ahora, png = png))
+            }
+        }
+    }
+
     companion object {
+        /** Sprint 15: el icono se vuelve a descargar cuando tiene más de 7 días. */
+        val VIGENCIA_FAVICON_MS: Long = TimeUnit.DAYS.toMillis(7)
+
         /** El uptime se calcula sobre los últimos 30 días. */
         val VENTANA_UPTIME_MS: Long = TimeUnit.DAYS.toMillis(30)
 

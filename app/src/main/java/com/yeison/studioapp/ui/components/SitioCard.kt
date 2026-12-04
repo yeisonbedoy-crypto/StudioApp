@@ -1,6 +1,9 @@
 package com.yeison.studioapp.ui.components
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -25,15 +29,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.yeison.studioapp.R
 import com.yeison.studioapp.data.local.EstadoSitio
 import com.yeison.studioapp.data.local.SitioEntity
@@ -44,7 +51,10 @@ import java.time.LocalDate
 
 /**
  * Tarjeta de un sitio en el Panel (mockup 01):
- * punto de semáforo · nombre · subtítulo (caída / caducidad / SSL y deploy) · ms a la derecha.
+ * icono · nombre · subtítulo (caída / caducidad / SSL y deploy) · ms a la derecha.
+ *
+ * Sprint 15: el icono es el favicon de la web, con el punto del semáforo en su esquina. Si la web aún
+ * no tiene favicon guardado (o no publica ninguno), se ve el círculo con el punto de siempre.
  *
  * Debajo, una fila de acciones que el mockup no tenía y que pide la rúbrica:
  * Checkbox "Monitorizado" (UPDATE), favorito (UPDATE) y borrar (DELETE).
@@ -56,7 +66,8 @@ fun SitioCard(
     onMonitorizadoChange: () -> Unit,
     onFavoritoClick: () -> Unit,
     onBorrarClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    favicon: ByteArray? = null
 ) {
     Card(
         onClick = onClick,
@@ -69,13 +80,7 @@ fun SitioCard(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Círculo con el fondo suave del estado y el punto dentro (como los iconos de ref2).
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(44.dp).clip(CircleShape).background(fondoEstado(sitio.estado))
-            ) {
-                PuntoEstado(sitio.estado, tamano = 12.dp)
-            }
+            IconoSitio(sitio.estado, favicon)
             Spacer(Modifier.width(14.dp))
             // weight(1f): la columna ocupa el espacio libre sin ancho fijo; los ms quedan a la derecha.
             Column(Modifier.weight(1f)) {
@@ -127,6 +132,50 @@ fun SitioCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+/**
+ * Favicon dentro de un círculo neutro y el punto del semáforo en la esquina inferior derecha, con un
+ * borde del color de la tarjeta para que se distinga encima del icono. El estado se sigue viendo de un
+ * vistazo y TalkBack lo sigue leyendo (lo anuncia [PuntoEstado]).
+ *
+ * `remember(favicon)`: el PNG solo se decodifica cuando cambian los bytes, no en cada recomposición.
+ */
+@Composable
+private fun IconoSitio(estado: EstadoSitio, favicon: ByteArray?) {
+    val imagen = remember(favicon) {
+        favicon?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+    }
+    if (imagen == null) {
+        // Sin favicon: el círculo con el fondo suave del estado y el punto dentro (como los iconos de ref2).
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(44.dp).clip(CircleShape).background(fondoEstado(estado))
+        ) {
+            PuntoEstado(estado, tamano = 12.dp)
+        }
+        return
+    }
+    Box(Modifier.size(44.dp)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Image(
+                bitmap = imagen,
+                contentDescription = null,   // decorativo: el nombre de la web ya está al lado
+                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp))
+            )
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                .padding(2.dp)
+        ) {
+            PuntoEstado(estado, tamano = 12.dp)
         }
     }
 }

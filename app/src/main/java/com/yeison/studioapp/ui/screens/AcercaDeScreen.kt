@@ -1,16 +1,13 @@
 package com.yeison.studioapp.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -20,7 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,8 +28,8 @@ import com.yeison.studioapp.ui.components.StudioTopBar
 import com.yeison.studioapp.ui.theme.StudioAppTheme
 
 /**
- * Pantalla "Acerca de": maquetación estática (fase 1) con avatar circular con borde,
- * descripción de la app, autor, tecnologías y versión. Todos los textos vienen de strings.xml.
+ * Pantalla "Acerca de": maquetación estática (fase 1) con el logo de la app (Sprint 15; antes, un
+ * avatar circular con borde, que sigue en la cabecera del menú lateral), descripción de la app, autor, tecnologías y versión. Todos los textos vienen de strings.xml.
  */
 @Composable
 fun AcercaDeScreen(onAbrirMenu: () -> Unit) {
@@ -49,20 +46,13 @@ fun AcercaDeScreen(onAbrirMenu: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(96.dp)
-                    .clip(CircleShape)
-                    .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.drawer_iniciales),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
+            // Sprint 15: logo de la app. Hay dos versiones con el mismo nombre: drawable-nodpi (tinta negra)
+            // y drawable-night-nodpi (tinta clara); Android elige sola según el modo oscuro del sistema.
+            Image(
+                painter = painterResource(R.drawable.logo_studioapp),
+                contentDescription = stringResource(R.string.cd_logo),
+                modifier = Modifier.padding(vertical = 8.dp).width(180.dp)
+            )
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
             Text(
                 text = stringResource(R.string.acerca_version, BuildConfig.VERSION_NAME),

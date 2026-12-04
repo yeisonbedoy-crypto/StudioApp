@@ -31,13 +31,14 @@ class ComprobacionTest {
     private lateinit var repo: SitioRepository
     private val historial = FakeComprobacionDao()
     private val analisis = FakeAnalisisDao()
+    private val iconos = FakeFaviconDao()
     private val red = FakeConectividad()
     private val comprobador = FakeComprobador()
 
     @Before
     fun preparar() = runTest {
         val dao = FakeSitioDao()
-        repo = SitioRepository(dao, historial, analisis)
+        repo = SitioRepository(dao, historial, analisis, iconos)
         dao.insertar(SitioEntity(nombre = "uno.com", url = "https://uno.com", monitorizado = true))
         dao.insertar(SitioEntity(nombre = "dos.com", url = "https://dos.com", monitorizado = true))
         dao.insertar(SitioEntity(nombre = "pausado.com", url = "https://pausado.com", monitorizado = false))
@@ -248,6 +249,45 @@ class ComprobacionTest {
         val vm = DetalleSitioViewModel(repo, comprobador, red, ioDispatcher = mainRule.dispatcher)
         vm.cargarDetalle(1)
         assertEquals("Vercel", (vm.uiState.value as DetalleUiState.Exito).analisis!!.hosting)
+    }
+
+    // ---------- Sprint 15: favicons ----------
+
+    @Test
+    fun necesitaFavicon_siNoTieneOTieneMasDe7Dias() = runTest {
+        val dia = 24 * 60 * 60 * 1000L
+        assertTrue(repo.necesitaFavicon(1, ahora = 100 * dia))           // aún no tiene
+        repo.guardarFavicon(1, byteArrayOf(1), ahora = 100 * dia)
+        assertFalse(repo.necesitaFavicon(1, ahora = 106 * dia))          // 6 días: vale
+        assertTrue(repo.necesitaFavicon(1, ahora = 108 * dia))           // 8 días: se renueva
+    }
+
+    @Test
+    fun guardarFavicon_deUnSitioBorrado_noGuardaNada() = runTest {
+        repo.borrar(repo.obtenerPorId(1)!!)
+        repo.guardarFavicon(1, byteArrayOf(1, 2, 3))
+        assertTrue(iconos.porSitio.value.isEmpty())
+    }
+
+    @Test
+    fun comprobarTodos_descargaElFaviconUnaVezYLoPasaAlPanel() = runTest {
+        val png = byteArrayOf(9, 9, 9)
+        comprobador.favicons["https://uno.com"] = png
+        val vm = SitiosViewModel(repo, comprobador, red)
+        backgroundScope.launch(mainRule.dispatcher) { vm.uiState.collect {} }
+
+        vm.comprobarTodos()
+        assertTrue(vm.uiState.value.favicons[1].contentEquals(png))
+        assertNull(vm.uiState.value.favicons[2])                          // dos.com no tiene icono
+
+        // Segundo ↻: uno.com ya tiene icono reciente y no se vuelve a pedir; dos.com sí (no tenía).
+        comprobador.orden.clear()
+        vm.comprobarTodos()
+        assertFalse("favicon:https://uno.com" in comprobador.orden)
+        assertTrue("favicon:https://dos.com" in comprobador.orden)
+        // Y nunca antes de terminar las mediciones (no infla los ms).
+        assertTrue(comprobador.orden.indexOfLast { it.startsWith("comprobar:") } <
+            comprobador.orden.indexOfFirst { it.startsWith("favicon:") })
     }
 }
 

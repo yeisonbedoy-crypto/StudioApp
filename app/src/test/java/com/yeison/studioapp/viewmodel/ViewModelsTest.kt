@@ -33,7 +33,7 @@ class ViewModelsTest {
     @Before
     fun preparar() = runTest {
         dao = FakeSitioDao()
-        repo = SitioRepository(dao, FakeComprobacionDao(), FakeAnalisisDao())
+        repo = SitioRepository(dao, FakeComprobacionDao(), FakeAnalisisDao(), FakeFaviconDao())
         dao.insertar(SitioEntity(nombre = "tienda-ana.es", url = "https://tienda-ana.es", estado = EstadoSitio.OK))
         dao.insertar(
             SitioEntity(

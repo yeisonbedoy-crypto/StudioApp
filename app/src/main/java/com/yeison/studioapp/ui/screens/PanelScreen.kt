@@ -167,7 +167,8 @@ fun PanelScreen(
                     onMonitorizadoChange = { viewModel.alternarMonitorizado(sitio) },
                     onFavoritoClick = { viewModel.alternarFavorito(sitio) },
                     onBorrarClick = { sitioABorrar = sitio },
-                    modifier = Modifier.animateItem()
+                    modifier = Modifier.animateItem(),
+                    favicon = estado.favicons[sitio.id]
                 )
             }
         }

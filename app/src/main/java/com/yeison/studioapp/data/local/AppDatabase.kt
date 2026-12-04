@@ -14,14 +14,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * - `version`: sube cada vez que cambia el esquema y cada salto necesita una migración.
  *   Versión 1 (Sprints 1-10): solo "sitios". Versión 2 (Sprint 11): + "comprobaciones".
  *   Versión 3 (Sprint 13): + "analisis" (salud web, 1-1 con "sitios").
+ *   Versión 4 (Sprint 15): + "favicons" (icono de cada web, 1-1 con "sitios").
  * - `exportSchema = true`: el esquema de cada versión se guarda en app/schemas/ (1.json, 2.json)
  *   y se sube a Git; el test de migración los usa para crear la BD antigua.
  *
  * Es abstracta: KSP genera la clase `AppDatabase_Impl` que la implementa.
  */
 @Database(
-    entities = [SitioEntity::class, ComprobacionEntity::class, AnalisisEntity::class],
-    version = 3,
+    entities = [SitioEntity::class, ComprobacionEntity::class, AnalisisEntity::class, FaviconEntity::class],
+    version = 4,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +35,9 @@ abstract class AppDatabase : RoomDatabase() {
 
     /** Último análisis de salud web de cada sitio (Sprint 13). */
     abstract fun analisisDao(): AnalisisDao
+
+    /** Icono de cada web (Sprint 15). */
+    abstract fun faviconDao(): FaviconDao
 
     companion object {
         private const val NOMBRE_BD = "studioapp.db"
@@ -88,6 +92,23 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * Migración 3 → 4 (Sprint 15): crea la tabla "favicons" sin tocar las demás.
+         * Copia exacta del `createSql` de app/schemas/4.json. Igual que "analisis", la clave foránea
+         * es la clave primaria y no necesita índice aparte.
+         */
+        val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `favicons` (" +
+                        "`sitioId` INTEGER NOT NULL, `momento` INTEGER NOT NULL, `png` BLOB NOT NULL, " +
+                        "PRIMARY KEY(`sitioId`), " +
+                        "FOREIGN KEY(`sitioId`) REFERENCES `sitios`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+            }
+        }
+
+        /**
          * Única instancia de la base de datos (patrón Singleton).
          * `@Volatile`: cualquier hilo ve al momento el último valor escrito en esta variable.
          */
@@ -111,7 +132,7 @@ abstract class AppDatabase : RoomDatabase() {
                     NOMBRE_BD
                 )
                     .addCallback(DatosEjemplo)   // precarga los 6 dominios propios la primera vez
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3) // conserva los datos al actualizar desde la 1 o la 2
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4) // conserva los datos al actualizar
                     .build()
                     .also { INSTANCE = it }
             }

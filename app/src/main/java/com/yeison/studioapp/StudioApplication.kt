@@ -35,6 +35,7 @@ class StudioApplication : Application() {
             sitioDao = database.sitioDao(),
             comprobacionDao = database.comprobacionDao(),
             analisisDao = database.analisisDao(),
+            faviconDao = database.faviconDao(),
             transaccion = { bloque -> database.withTransaction { bloque() } }
         )
     }
