@@ -10,10 +10,10 @@
 | | |
 |---|---|
 | **Fecha** | 2026-12-04 |
-| **Qué se hizo** | **Sprint 14:** la app precarga los **6 dominios propios** en lugar de los sitios de los mockups. **Sprint 15:** cada tarjeta muestra el **favicon** de su web (tabla `favicons` 1-1, migración 3→4, SVG con AndroidSVG) con el semáforo en la esquina, y la app tiene el **logo "S.App"** del autor como icono y en "Acerca de" (versión clara en modo oscuro) |
+| **Qué se hizo** | **Sprint 16:** botón **"Ver arreglo"** en la Salud web: genera el `vercel.json` con las cabeceras de seguridad que faltan (sin CSP) y lo copia. Antes se habló de cómo automatizar el mantenimiento (PR + preview de Vercel, MCP): queda en "Ideas". **Sprint 14:** la app precarga los **6 dominios propios** en lugar de los sitios de los mockups. **Sprint 15:** cada tarjeta muestra el **favicon** de su web (tabla `favicons` 1-1, migración 3→4, SVG con AndroidSVG) con el semáforo en la esquina, y la app tiene el **logo "S.App"** del autor como icono y en "Acerca de" (versión clara en modo oscuro) |
 | **Equipo** | **Nuevo PC:** el proyecto está en `D:\2º-año\PGL\…\StudioApp` (antes en `E:`). Git daba *dubious ownership* → arreglado con `safe.directory` global |
-| **Rama actual** | `main`, sincronizada con `origin` (Sprint 15 fusionado con `--no-ff`) |
-| **Último commit** | `merge: Sprint 15 · favicons y logo` |
+| **Rama actual** | `main`, sincronizada con `origin` (Sprint 16 fusionado con `--no-ff`) |
+| **Último commit** | `merge: Sprint 16 · copiar arreglo` |
 | **Emulador** | En este PC **no están** `Pixel_API33` ni `Pixel_Small_API26`. AVD disponibles: `Pixel_10`, `Pixel_9a`, `Small_Phone`. El que se usó tiene **API 37** y **no trae `sqlite3`**. Su BD está en **versión 4** (migrada de verdad desde la 3), con los 6 dominios, su análisis y sus 6 favicons |
 
 ---
@@ -22,13 +22,13 @@
 
 | Indicador | Valor |
 |---|---|
-| Sprints terminados | 0–15 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`) |
+| Sprints terminados | 0–16 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`) |
 | Base de datos | Room **versión 4**: `sitios` + `comprobaciones` (1-N) + `analisis` (1-1) + `favicons` (1-1), todas con CASCADE. Esquemas en `app/schemas/` |
-| Tests unitarios | ✅ 69/69 (ejecutados en una copia en ruta ASCII) |
+| Tests unitarios | ✅ 76/76 (ejecutados en una copia en ruta ASCII) |
 | Tests instrumentados | ✅ 19/19 en API 37 (Sprint 15) · 17/17 en API 33 (Sprint 13) · ⚠️ en API 26 solo están pasados los 7 de `SitioDaoTest` (Sprint 9) |
 | Librerías añadidas | AndroidSVG 1.4 (Sprint 15, solo para dibujar los favicons SVG) |
 | Lint | ✅ 0 errores (avisos de versiones nuevas: decisión de no actualizar) |
-| Documentación | README, BITACORA (sprints 0–15), ARQUITECTURA, AI_LOG al día |
+| Documentación | README, BITACORA (sprints 0–16), ARQUITECTURA, AI_LOG al día |
 | Datos iniciales | `DatosEjemplo` precarga los 6 dominios propios (Sprint 14). Los sitios de los mockups ya no se cargan |
 | Diseño | Skill UI/UX Pro Max (`python .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --stack jetpack-compose`); referencias en `docs/capturas/referencias/` |
 | Repo | https://github.com/yeisonbedoy-crypto/StudioApp |
@@ -51,6 +51,7 @@
 ## Próximos pasos (por orden)
 
 0. **Yeison revisa la Salud web** en el emulador y decide qué arreglar en sus webs. La app ya lo señala: SEO completo en **dragocafe.es** (nota 25), `alt` en las **16 imágenes de emekicafes.com** y las 5 cabeceras de seguridad que faltan en cinco webs (se añaden en `vercel.json` → `headers`; renovaexp.org tiene las 6 y sirve de modelo).
+0. **(Sprint 16) Yeison aplica el arreglo de cabeceras** en sus 5 webs (Detalle → Salud web → Ver arreglo → Copiar → pegar en `vercel.json` → push) y comprueba con Reintentar que la seguridad sube a 30/35. La CSP, a mano y probándola antes en la preview de Vercel.
 0. **(Sprint 15) Yeison revisa los favicons y el logo** en el emulador. Posible ajuste: favicon también en la cabecera del Detalle. *(El logo del menú lateral ya está hecho: rama `fix/15-logo-menu`.)*
 0. **(Sprint 12) Yeison revisa el rediseño** en el emulador (Panel, Detalle, Vista previa, modo oscuro) y dice qué ajustar. Ideas posibles: barras del resumen en escala relativa, un `PullToRefresh`, animación de entrada de las fichas.
 1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest`, `AnalisisDaoTest` y `MigracionTest` con 5 tests) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. **En el PC nuevo no existen esos AVD: hay que crear uno con API 26 desde el Device Manager.** *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
@@ -66,6 +67,9 @@
 - Caducidad del dominio por **RDAP** (no sirve para `.es`).
 - Último deploy desde la **API de Vercel** (necesita token guardado cifrado).
 - ~~Gráfica del historial en el Detalle~~ ✅ hecha en el Sprint 12.
+- **Automatizar el mantenimiento** (hablado el 04/12): ciclo detectar → la app abre un **Pull Request** con el arreglo → **preview de Vercel** en la Vista previa → aprobar desde el móvil → Reintentar verifica. Necesita un backend pequeño (no guardar tokens de GitHub en el móvil). Orden propuesto: 1) probar ya los **MCP de GitHub y Vercel** desde Claude Code (sin programar; Vercel está sin autorizar: `/mcp`); 2) un **MCP propio de StudioApp** con `analizar_salud` y `generar_arreglo` (reutiliza `AnalizadorWeb`, `SaludWeb`, `Arreglos`); 3) botón "Arreglar" en la app.
+- **Más arreglos para copiar:** SEO de dragocafe.es (`<title>`, `description`, `og:image`), `robots.txt`, `<html lang="es">`; y la **CSP a medida** a partir de los dominios que carga cada web.
+- **Crear páginas:** formulario en la app → archivo Markdown/JSON en el repo → PR con preview. Más adelante, webs nuevas desde un repositorio plantilla + API de Vercel.
 - Miniatura del hero en el Panel guardando una captura del WebView en disco (evitaría cargar la web cada vez).
 
 ---
@@ -128,3 +132,4 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 | 2026-11-30 | Cierre de sesión | Desconexión momentánea de la unidad `E:`; repo verificado tras reconectar (limpio y sincronizado), documentado aquí y en la bitácora |
 | 2026-12-04 | Sprint 14 · Precarga de los proyectos propios | Nuevo PC (proyecto en `D:`, `safe.directory`); los 6 dominios se precargan en lugar de los sitios de los mockups |
 | 2026-12-04 | Sprint 15 · Favicons y logo | Tabla `favicons` + migración 3→4, AndroidSVG, semáforo en la esquina del favicon, icono adaptativo y logo en "Acerca de"; fallo de `URI.resolve` sin `/` corregido |
+| 2026-12-04 | Sprint 16 · Copiar arreglo | Ideas de automatización (PR, MCP) documentadas; botón "Ver arreglo" con `vercel.json` de las cabeceras seguras |

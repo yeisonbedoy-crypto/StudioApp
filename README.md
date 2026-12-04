@@ -49,6 +49,7 @@ Tests:
 | **Detalle**: ms en grande con pastilla de estado, **gráfica del historial** con media/mínimo/máximo y selector **24 h · 7 días · 30 días** (Sprint 12), y métricas de uptime, SSL, dominio y último deploy | Detalle |
 | **Vista previa del hero**: la web real en un `WebView` dentro de un marco de móvil, con "Abrir en el navegador" (Sprint 12) | Detalle → Vista previa |
 | **Salud web** (Sprint 13): nota de 0 a 100 (SEO, seguridad y accesibilidad), stack detectado (framework y hosting) y lista de problemas concretos de cada web | Detalle · ficha "Salud web media" del Panel |
+| **Copiar arreglo** (Sprint 16): para "Faltan N cabeceras de seguridad", genera el código que las añade en el formato del hosting (`vercel.json`, `_headers` de Netlify o lista) y lo copia al portapapeles | Detalle → Salud web → "Ver arreglo" |
 | **Caducidad del SSL automática:** se lee del certificado del sitio al comprobarlo (Sprint 11) | ↻ y Reintentar |
 | **Uptime real de 30 días** calculado con el historial de comprobaciones, con la nota "según N comprobaciones" (Sprint 11) | Detalle |
 | **Reintentar comprobación** de un sitio | Detalle |
@@ -74,6 +75,8 @@ Tests:
 | **Datos reales: SSL y uptime** (mockup 02) | ✅ Sprint 11 | La caducidad SSL sale del certificado y el uptime de una segunda tabla de Room (`comprobaciones`). Probado con los 9 proyectos reales del autor. |
 | **Salud web: tecnología, SEO, seguridad y accesibilidad** | ✅ Sprint 13 | Revisión del HTML y las cabeceras en cada comprobación, sin servicios externos. Fuera de alcance: notas de PageSpeed/Lighthouse (necesitan la API de Google) y el lenguaje del servidor, que no se puede saber desde fuera. |
 | **Diseño visual propio** | ✅ Sprint 12 | La paleta azul de la maqueta UT1 se sustituye por una identidad propia (salvia, Outfit + Work Sans, rejilla 2×2). La información de los mockups se mantiene: semáforo con texto, ms, métricas, avisos y sin conexión. Desde este sprint solo se monitorizan dominios propios (`.com`, `.es`, `.org`). |
+| **Copiar arreglo de las cabeceras de seguridad** | ✅ Sprint 16 | Primer paso de la app hacia el mantenimiento: además de detectar, propone el arreglo. Content-Security-Policy no se genera (depende de cada web y una genérica podría romperla). |
+| **Automatizar el mantenimiento** (abrir un Pull Request con el arreglo, revisar la preview de Vercel desde la app y aprobar; MCP de GitHub y Vercel o uno propio de StudioApp; crear páginas desde la app) | ⏳ Línea futura | Necesita un pequeño backend para no guardar en el móvil tokens con permiso de escritura en los repositorios. El generador de arreglos del Sprint 16 se reutilizaría tal cual. |
 | **Caducidad del dominio y último deploy automáticos** | ⏳ Mejora futura | El dominio necesitaría RDAP (el `.es` no lo ofrece) y el deploy, la API de Vercel/Netlify/GitHub con un token guardado cifrado. Hoy se escriben en el formulario. |
 
 ## 4. Comparativa Mockup UT1 vs app (dos AVD)
@@ -153,14 +156,14 @@ Explicación detallada de cada clase y de los flujos (CRUD, navegación con par�
 | **2. MVVM y Factory (25 %)** | 3 ViewModels con `StateFlow` (`stateIn`) y `mutableStateOf`, `viewModelScope`, `withContext(Dispatchers.IO)`. `AppViewModelFactory` inyecta repositorio, comprobador y conectividad. La UI nunca toca Room. | `viewmodel/`, `ViewModelsTest` |
 | **3. Navegación (20 %)** | `sealed class Ruta` con rutas simples y `detalle/{sitioId}`, `editar/{sitioId}` y `vista_previa/{sitioId}` (`navArgument` `IntType`, `crearRuta(id)`). `ModalNavigationDrawer` con hamburguesa y corrutinas. Card → detalle por id; `popBackStack()`. | `navigation/` |
 | **4. Compose y fidelidad (20 %)** | `LazyColumn` + `Card` (con `key`), `OutlinedTextField`, `Checkbox`, `Text`, `Scaffold`/`TopAppBar`, `DatePickerDialog`, `FilterChip`, `SegmentedButton`, `Canvas`. Diseño propio (Sprint 12) sobre la estructura de la maqueta UT1, con contrastes WCAG ≥ 4,5:1 en claro y oscuro. **0 textos fijos**: todo en `strings.xml` (con plurales). Sin tamaños rígidos: `weight`, scroll y rejilla adaptable. | `ui/`, `res/values/strings.xml` |
-| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas, 19 tests instrumentados y 69 unitarios en verde, Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
+| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas, 19 tests instrumentados y 76 unitarios en verde, Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
 
 ## 7. Pruebas
 | Tipo | Qué cubre | Resultado |
 |---|---|---|
 | **Instrumentados** `SitioDaoTest` (7) | CRUD, orden, reactividad del `Flow`, **persistencia** al cerrar y reabrir la BD | ✅ 7/7 en API 26 y ✅ 7/7 en API 33 |
 | **Instrumentados** `ComprobacionDaoTest` (5) + `AnalisisDaoTest` (2) + `MigracionTest` (5) · Sprints 11-15 | Conteos del historial, purga de 30 días, borrado en **cascada**, historial por periodo, análisis 1-1 con `@Upsert`, **migraciones 1→2, 2→3, 3→4, 1→2→3 y 1→…→4** conservando los datos | ✅ 10/10 en API 33 (hasta el Sprint 13) · ✅ 19/19 en total en API 37 (Sprint 15) |
-| **Unitarios** (69) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP, modo sin conexión, **SSL y uptime**, historial por periodo, media/mín./máx., resumen del Panel, **analizador y puntuación de salud web**, **elección y renovación del favicon** | ✅ 69/69 |
+| **Unitarios** (76) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP, modo sin conexión, **SSL y uptime**, historial por periodo, media/mín./máx., resumen del Panel, **analizador y puntuación de salud web**, **elección y renovación del favicon**, **generación del arreglo de cabeceras** | ✅ 76/76 |
 | **Manuales en emulador** (protocolo P1–P14) | Arranque, alta, validación, Checkbox, favorito, detalle por id, edición, borrado, persistencia tras forzar el cierre, rotación, Drawer, atrás, comprobación real, sin conexión | ✅ (tabla completa en la [bitácora, Sprint 9](docs/BITACORA.md)) |
 | **Android Lint** | Recursos, textos, accesibilidad | ✅ 0 errores |
 
@@ -206,6 +209,7 @@ Trabajo **incremental por sprints, de abajo arriba** (datos → lógica → nave
 | 13 | Salud web: tecnología, SEO, seguridad y accesibilidad; tabla 1-1 y migración 2→3 | ✅ 56 unitarios + 17 instrumentados |
 | 14 | Precarga de los 6 dominios propios en lugar de los sitios de los mockups | ✅ |
 | 15 | Favicons en las tarjetas (tabla 1-1 y migración 3→4) y logo de la app | ✅ 69 unitarios + 19 instrumentados |
+| 16 | "Copiar arreglo" de las cabeceras de seguridad | ✅ 76 unitarios |
 
 | Documento | Contenido |
 |---|---|

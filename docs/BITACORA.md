@@ -1189,3 +1189,47 @@ A petición del autor, el avatar circular "YB" de la cabecera del menú lateral 
 - **"¿Por qué una cuarta tabla y una migración?"** Para que el icono se vea sin conexión y se borre con el sitio. Cambiar el esquema obliga a subir la versión y escribir la migración; nunca `fallbackToDestructiveMigration`, que borraría los sitios del usuario.
 - **"¿Cómo se ve un SVG si Android no lo entiende?"** AndroidSVG lo dibuja en un `Canvas` sobre un `Bitmap` de 96×96 y se guarda como PNG. A partir de ahí todos los iconos son PNG iguales y la tarjeta no distingue el formato original.
 - **"¿Cómo cambia el logo en modo oscuro?"** Hay dos archivos con el mismo nombre en `drawable-nodpi` y `drawable-night-nodpi`; Android elige solo según el modo del sistema, sin código.
+
+---
+
+## Sprint 16 · "Copiar arreglo" de las cabeceras de seguridad
+
+**Fecha:** 2026-12-04 · **Rama:** `sprint/16-copiar-arreglo`
+
+### Por qué
+La Salud web (Sprint 13) detecta problemas, pero no dice cómo se arreglan. El más repetido en las webs del autor es **"Faltan 5 de las 6 cabeceras de seguridad"** (yeistudio, emekicafes, dragocafe, keyroncerrajeros y cerrajeroeficaz24h solo envían HSTS). El arreglo es siempre el mismo bloque de configuración, así que la app puede generarlo.
+
+Es también el **primer paso hacia automatizar el mantenimiento**, la evolución que quiere el autor: hoy el usuario copia y pega el arreglo; más adelante, la app (o un asistente con MCP) podría abrir un Pull Request con exactamente este contenido. Ver "Líneas futuras" en el README.
+
+### Qué cambia
+| Cambio | Archivos |
+|---|---|
+| `Arreglos.cabeceras(analisis)`: genera el código con las cabeceras que faltan, en el formato del hosting detectado (Vercel → `vercel.json`, Netlify → `_headers`, otro → lista "Nombre: valor"). Lógica pura | `data/network/Arreglos.kt` |
+| Botón **"Ver arreglo"** debajo del problema "Faltan N cabeceras", solo si hay algo que generar | `ui/components/SaludWebCard.kt` |
+| Diálogo con instrucciones, el código (monoespaciada, desplazamiento horizontal), aviso de la CSP y botón **Copiar** → "✓ Copiado" | `ui/components/ArregloDialog.kt`, `strings.xml` |
+| 7 tests con los casos de las webs del autor | `test/…/data/ArreglosTest.kt` |
+
+### Decisiones
+- **Solo las 5 cabeceras con valor universal.** `Content-Security-Policy` es la lista de sitios desde los que la web puede cargar scripts, fuentes e imágenes; la de renovaexp.org permite Google Fonts e `images.higgs.ai` porque las usa. Copiada a otra web, el navegador bloquearía sus recursos y la dejaría rota. Por eso no se genera, y el diálogo explica por qué hay que escribirla a mano. Con las otras 5, la seguridad sube a **30/35** (no a 35).
+- **Valores:** los de renovaexp.org, con dos ajustes prudentes. `X-Frame-Options: SAMEORIGIN` en lugar de `DENY`: frena igual el *clickjacking*, pero no rompe los iframes de la propia web. `Strict-Transport-Security: max-age=63072000` sin `includeSubDomains` ni `preload`: esas opciones afectan a todos los subdominios y no se deshacen rápido.
+- **Diálogo antes de copiar, y no copia directa:** el usuario ve qué va a pegar en su web antes de hacerlo. Además, el diálogo explica dónde pegarlo, cosa que no cabe en un botón.
+- **`LocalClipboard`** (API actual de Compose, `suspend`) en lugar de `LocalClipboardManager`, que está obsoleta. Android 13+ muestra su propia vista previa al copiar; el botón cambia a "Copiado" para todas las versiones y lo anuncia a TalkBack (`liveRegion`).
+- **Sin cambios en la BD ni permisos:** el arreglo se calcula con el análisis que ya está guardado.
+
+### Verificación
+| Prueba | Resultado |
+|---|---|
+| Unitarios | ✅ **76/76** (antes 69): `ArreglosTest` 7 |
+| Lint | ✅ 0 errores, sin avisos nuevos |
+| Emulador API 37, keyroncerrajeros.es (75/100, seguridad 10/35) | ✅ "Ver arreglo" → `vercel.json` con las 4 que faltan (HSTS ya la tiene) y aviso de CSP → Copiar → "✓ Copiado" y vista previa del portapapeles de Android con el JSON |
+| renovaexp.org (las 6 cabeceras) | ✅ No muestra el botón (cubierto por test) |
+
+![Copiar arreglo: tarjeta, diálogo y copiado](capturas/app/sprint16_api37_copiar_arreglo.png)
+
+### Problema encontrado
+- **Error de compilación por un comentario:** el KDoc de la función de Netlify contenía la ruta `/*` (barra + asterisco), y Kotlin admite comentarios anidados, así que lo interpretó como el inicio de otro comentario ("Unclosed comment"). Se reescribió el comentario sin esa secuencia.
+
+### Cómo explicarlo en la defensa
+- **"¿Por qué no se genera la Content-Security-Policy?"** Porque depende de los recursos de cada web; una genérica puede romperla. La app prefiere un arreglo parcial seguro a uno completo que rompa la web.
+- **"¿Cómo sabe en qué formato dárselo?"** Por el hosting detectado en el análisis (cabeceras `x-vercel-id`, `x-nf-request-id`…): cada plataforma configura las cabeceras en un archivo distinto.
+- **"¿Cómo se comprueba que el arreglo funcionó?"** Tras publicar, "Reintentar" vuelve a analizar la web: el problema desaparece y la nota sube (keyron: de 75 a 95).
