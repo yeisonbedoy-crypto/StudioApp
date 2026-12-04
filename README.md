@@ -44,6 +44,7 @@ Tests:
 | **Resumen 2×2** con datos reales (Sprint 12): uptime medio, respuesta media, cuántos responden y SSL más próximo, con mini gráficos; tarjeta "Última comprobación" | Panel |
 | **Buscar** por nombre y filtrar **"Solo caídos"** (`FilterChip`) | Panel |
 | Marcar **Monitorizado** (Checkbox), **favorito** (sube arriba) y **borrar** con confirmación | Tarjeta del Panel |
+| **Favicon de cada web** en su tarjeta, con el punto del semáforo en la esquina; se guarda en Room y se ve sin conexión (Sprint 15) | Tarjeta del Panel |
 | **Comprobar ahora** todos los sitios monitorizados (petición HTTP real, en paralelo) | Botón ↻ del Panel |
 | **Detalle**: ms en grande con pastilla de estado, **gráfica del historial** con media/mínimo/máximo y selector **24 h · 7 días · 30 días** (Sprint 12), y métricas de uptime, SSL, dominio y último deploy | Detalle |
 | **Vista previa del hero**: la web real en un `WebView` dentro de un marco de móvil, con "Abrir en el navegador" (Sprint 12) | Detalle → Vista previa |
@@ -53,7 +54,8 @@ Tests:
 | **Reintentar comprobación** de un sitio | Detalle |
 | **Alta y edición** con validación (URL `https://`, fechas `AAAA-MM-DD` o calendario) | Formulario |
 | **Modo sin conexión:** banner con la antigüedad de los datos y comprobaciones desactivadas; Room actúa de caché | Panel y Detalle |
-| Menú lateral con perfil, y pantalla **Acerca de** | Drawer |
+| Menú lateral con perfil, y pantalla **Acerca de** con el logo de la app (versión clara en modo oscuro) | Drawer |
+| **Icono de la app** con el logo propio "S.App" (icono adaptativo + capa monocroma para Android 13+) (Sprint 15) | Escritorio del móvil |
 
 ## 3. Alcance de los mockups de la UT1 implementado en el MVP
 | Mockup UT1 | Estado | Comentario |
@@ -125,14 +127,14 @@ Todas las capturas: [`docs/capturas/final/`](docs/capturas/final), y las de cada
    ▼                                      │ con dependencias de StudioApplication (sin Hilt/Koin)
  Repositorio                  SitioRepository  ──────────────┐
    ▼                                                         ▼
- Datos   Room: SitioEntity · ComprobacionEntity (1-N) · AnalisisEntity (1-1)   Red: HttpComprobadorSitio · ConectividadAndroid
-         SitioDao · ComprobacionDao · AnalisisDao · AppDatabase v3                Análisis: AnalizadorWeb · SaludWeb
+ Datos   Room: SitioEntity · ComprobacionEntity (1-N) · AnalisisEntity (1-1) · FaviconEntity (1-1)   Red: HttpComprobadorSitio · ConectividadAndroid
+         SitioDao · ComprobacionDao · AnalisisDao · FaviconDao · AppDatabase v4            Análisis: AnalizadorWeb · SaludWeb · Favicons
 ```
 
 **Paquetes** (`com.yeison.studioapp`):
 ```
-data/local       → SitioEntity, ComprobacionEntity y AnalisisEntity (@Entity), SitioDao, ComprobacionDao y AnalisisDao (@Dao), AppDatabase (Singleton, migraciones 1→2 y 2→3), EstadoSitio, DatosEjemplo
-data/network     → ComprobadorSitio (HTTP), Conectividad (estado de la red), AnalizadorWeb y SaludWeb (salud web, lógica pura)
+data/local       → SitioEntity, ComprobacionEntity, AnalisisEntity y FaviconEntity (@Entity), sus 4 DAO (@Dao), AppDatabase (Singleton, migraciones 1→2, 2→3 y 3→4), EstadoSitio, DatosEjemplo
+data/network     → ComprobadorSitio (HTTP), Conectividad (estado de la red), AnalizadorWeb y SaludWeb (salud web, lógica pura), Favicons (elección del icono, lógica pura) y RasterizadorIcono (PNG/SVG → PNG)
 data/repository  → SitioRepository
 viewmodel        → SitiosViewModel, DetalleSitioViewModel (+ DetalleUiState), SitioFormViewModel (+ SitioFormState), Historial (Periodo, ResumenTiempos), AppViewModelFactory
 navigation       → Ruta (sealed class), AppNavHost (NavHost + ModalNavigationDrawer)
@@ -147,18 +149,18 @@ Explicación detallada de cada clase y de los flujos (CRUD, navegación con par�
 ## 6. Cumplimiento de la rúbrica
 | Criterio | Cómo se cumple | Dónde |
 |---|---|---|
-| **1. Persistencia con Room (25 %)** | `@Entity` `sitios`, `@Dao` con INSERT / `Flow` / UPDATE (Checkbox, favorito, edición) / DELETE, `AppDatabase` Singleton, repositorio. Persistencia comprobada forzando el cierre en los dos AVD y con test instrumentado. **Sprint 11:** segunda tabla `comprobaciones` relacionada (`@ForeignKey` CASCADE + `@Index`), **migración 1→2** sin pérdida de datos (`MigrationTestHelper` y prueba real), transacción `withTransaction`. **Sprint 13:** tercera tabla `analisis` con relación **1-1** (`sitioId` como clave primaria y foránea, CASCADE), `@Upsert` y **migración 2→3** (test 2→3 y 1→2→3, más prueba real). | `data/local`, `data/repository`, `SitioDaoTest`, `ComprobacionDaoTest`, `AnalisisDaoTest`, `MigracionTest` |
+| **1. Persistencia con Room (25 %)** | `@Entity` `sitios`, `@Dao` con INSERT / `Flow` / UPDATE (Checkbox, favorito, edición) / DELETE, `AppDatabase` Singleton, repositorio. Persistencia comprobada forzando el cierre en los dos AVD y con test instrumentado. **Sprint 11:** segunda tabla `comprobaciones` relacionada (`@ForeignKey` CASCADE + `@Index`), **migración 1→2** sin pérdida de datos (`MigrationTestHelper` y prueba real), transacción `withTransaction`. **Sprint 13:** tercera tabla `analisis` con relación **1-1** (`sitioId` como clave primaria y foránea, CASCADE), `@Upsert` y **migración 2→3** (test 2→3 y 1→2→3, más prueba real). **Sprint 15:** cuarta tabla `favicons` (1-1, `BLOB`) y **migración 3→4** (test 3→4 y 1→…→4, más prueba real). | `data/local`, `data/repository`, `SitioDaoTest`, `ComprobacionDaoTest`, `AnalisisDaoTest`, `MigracionTest` |
 | **2. MVVM y Factory (25 %)** | 3 ViewModels con `StateFlow` (`stateIn`) y `mutableStateOf`, `viewModelScope`, `withContext(Dispatchers.IO)`. `AppViewModelFactory` inyecta repositorio, comprobador y conectividad. La UI nunca toca Room. | `viewmodel/`, `ViewModelsTest` |
 | **3. Navegación (20 %)** | `sealed class Ruta` con rutas simples y `detalle/{sitioId}`, `editar/{sitioId}` y `vista_previa/{sitioId}` (`navArgument` `IntType`, `crearRuta(id)`). `ModalNavigationDrawer` con hamburguesa y corrutinas. Card → detalle por id; `popBackStack()`. | `navigation/` |
 | **4. Compose y fidelidad (20 %)** | `LazyColumn` + `Card` (con `key`), `OutlinedTextField`, `Checkbox`, `Text`, `Scaffold`/`TopAppBar`, `DatePickerDialog`, `FilterChip`, `SegmentedButton`, `Canvas`. Diseño propio (Sprint 12) sobre la estructura de la maqueta UT1, con contrastes WCAG ≥ 4,5:1 en claro y oscuro. **0 textos fijos**: todo en `strings.xml` (con plurales). Sin tamaños rígidos: `weight`, scroll y rejilla adaptable. | `ui/`, `res/values/strings.xml` |
-| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas, 17 tests instrumentados y 56 unitarios en verde, Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
+| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas, 19 tests instrumentados y 69 unitarios en verde, Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
 
 ## 7. Pruebas
 | Tipo | Qué cubre | Resultado |
 |---|---|---|
 | **Instrumentados** `SitioDaoTest` (7) | CRUD, orden, reactividad del `Flow`, **persistencia** al cerrar y reabrir la BD | ✅ 7/7 en API 26 y ✅ 7/7 en API 33 |
-| **Instrumentados** `ComprobacionDaoTest` (5) + `AnalisisDaoTest` (2) + `MigracionTest` (3) · Sprints 11-13 | Conteos del historial, purga de 30 días, borrado en **cascada**, historial por periodo, análisis 1-1 con `@Upsert`, **migraciones 1→2, 2→3 y 1→2→3** conservando los datos | ✅ 10/10 en API 33 |
-| **Unitarios** (56) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP, modo sin conexión, **SSL y uptime**, historial por periodo, media/mín./máx., resumen del Panel, **analizador y puntuación de salud web** | ✅ 56/56 |
+| **Instrumentados** `ComprobacionDaoTest` (5) + `AnalisisDaoTest` (2) + `MigracionTest` (5) · Sprints 11-15 | Conteos del historial, purga de 30 días, borrado en **cascada**, historial por periodo, análisis 1-1 con `@Upsert`, **migraciones 1→2, 2→3, 3→4, 1→2→3 y 1→…→4** conservando los datos | ✅ 10/10 en API 33 (hasta el Sprint 13) · ✅ 19/19 en total en API 37 (Sprint 15) |
+| **Unitarios** (69) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP, modo sin conexión, **SSL y uptime**, historial por periodo, media/mín./máx., resumen del Panel, **analizador y puntuación de salud web**, **elección y renovación del favicon** | ✅ 69/69 |
 | **Manuales en emulador** (protocolo P1–P14) | Arranque, alta, validación, Checkbox, favorito, detalle por id, edición, borrado, persistencia tras forzar el cierre, rotación, Drawer, atrás, comprobación real, sin conexión | ✅ (tabla completa en la [bitácora, Sprint 9](docs/BITACORA.md)) |
 | **Android Lint** | Recursos, textos, accesibilidad | ✅ 0 errores |
 
@@ -202,6 +204,8 @@ Trabajo **incremental por sprints, de abajo arriba** (datos → lógica → nave
 | 11 | Datos reales: SSL del certificado, historial + uptime, migración 1→2 | ✅ 34 unitarios + 12 instrumentados |
 | 12 | Rediseño visual (skill UI/UX Pro Max), gráfica del historial, vista previa del hero | ✅ 40 unitarios + 13 instrumentados |
 | 13 | Salud web: tecnología, SEO, seguridad y accesibilidad; tabla 1-1 y migración 2→3 | ✅ 56 unitarios + 17 instrumentados |
+| 14 | Precarga de los 6 dominios propios en lugar de los sitios de los mockups | ✅ |
+| 15 | Favicons en las tarjetas (tabla 1-1 y migración 3→4) y logo de la app | ✅ 69 unitarios + 19 instrumentados |
 
 | Documento | Contenido |
 |---|---|

@@ -1126,3 +1126,61 @@ Al abrir el proyecto en otro PC con un emulador nuevo, la app mostraba otra vez 
 ### Cambio de equipo
 - El proyecto está ahora en `D:` (antes en la unidad externa `E:`) y lo abre otro usuario de Windows. Git lo rechazaba por *dubious ownership*; se arregló con `git config --global --add safe.directory <ruta>`.
 - Este PC no tiene los AVD `Pixel_API33` ni `Pixel_Small_API26`. Se usa un emulador con API 37, que **no trae `sqlite3`**: para tocar la BD a mano hay que copiarla al PC (`adb exec-out run-as … cat`), editarla con Python y volver a subirla.
+
+---
+
+## Sprint 15 · Favicons en las tarjetas y logo de la app
+
+**Fecha:** 2026-12-04 · **Rama:** `sprint/15-favicons-y-logo`
+
+### Por qué
+- En el Panel, todas las tarjetas empezaban por el mismo punto de color: para reconocer una web había que leer su nombre. Con el favicon de cada web se distinguen de un vistazo.
+- La app seguía con el icono provisional del Sprint 0 (tarjeta azul con semáforo). El autor ha diseñado su logo ("S.App") y se usa como icono de la app y en "Acerca de".
+
+### Qué cambia
+| Cambio | Archivos |
+|---|---|
+| Tabla **`favicons`** (1-1 con `sitios`, CASCADE), `FaviconDao` (`@Upsert`, `momento`, `observarTodos`) y **migración 3→4** | `data/local/FaviconEntity.kt`, `FaviconDao.kt`, `AppDatabase.kt`, `app/schemas/…/4.json` |
+| Elección del mejor icono a partir del HTML (lógica pura, con tests) | `data/network/Favicons.kt` |
+| Conversión a PNG cuadrado de 96 px: PNG/ICO/JPG/WebP con `BitmapFactory`, SVG con **AndroidSVG** | `data/network/RasterizadorIcono.kt`, `libs.versions.toml` |
+| `favicon(url)` en `ComprobadorSitio`: lee el HTML, prueba hasta 4 iconos y devuelve el primero válido | `data/network/ComprobadorSitio.kt` |
+| `necesitaFavicon` (no tiene o tiene más de 7 días), `guardarFavicon` (en transacción) y `favicons: Flow<Map<Int, ByteArray>>` | `data/repository/SitioRepository.kt` |
+| La fase 2 del ↻ (y "Reintentar" en el Detalle) descarga el favicon si hace falta; el Panel lo recibe en `PanelUiState.favicons` | `SitiosViewModel.kt`, `DetalleSitioViewModel.kt` |
+| La tarjeta muestra el favicon con el **punto del semáforo en la esquina**; sin favicon, el círculo de siempre | `ui/components/SitioCard.kt` |
+| Icono adaptativo con el logo (fondo crema `#FAF8ED`, capa `monochrome` para los iconos temáticos de Android 13+) | `res/mipmap-*/ic_launcher_foreground.png`, `ic_launcher_monochrome.png`, `mipmap-anydpi/*.xml`, `values/colors.xml` |
+| Logo en "Acerca de", con una versión clara para el modo oscuro (`drawable-night-nodpi`) | `res/drawable-nodpi/logo_studioapp.png`, `res/drawable-night-nodpi/logo_studioapp.png`, `AcercaDeScreen.kt` |
+
+### Decisiones
+- **El punto del semáforo no desaparece, se mueve.** El punto no era decorativo: indica si la web está OK, lenta o caída (y TalkBack lo lee). Se queda como un punto pequeño en la esquina del favicon, con un borde del color de la tarjeta.
+- **Guardar el icono en Room y no en una carpeta:** así se ve sin conexión (mockup 05), se borra solo con el sitio (CASCADE) y llega al Panel por el mismo `Flow` reactivo. Son unos 2-10 KB por web.
+- **Tabla aparte y no una columna en `analisis`:** el análisis se sustituye entero en cada ↻ con `@Upsert`; si una vez fallara la descarga del icono, se perdería. En su tabla, solo se escribe cuando hay un icono nuevo.
+- **`FaviconEntity` es `class`, no `data class`:** el `equals` de una data class compara un `ByteArray` por referencia, no por contenido (Lint lo avisa con `ArrayInDataClass`).
+- **Solo se descarga si no hay icono o tiene más de 7 días:** un favicon casi nunca cambia; así el ↻ no hace peticiones de más.
+- **Por qué AndroidSVG:** keyroncerrajeros.es y renovaexp.org solo publican su favicon en SVG, y Android no sabe decodificar SVG. AndroidSVG es pequeña y solo dibuja SVG sobre un `Canvas`. Se descartó Coil (cargador de imágenes completo, con su propia caché) porque aquí basta con convertir el icono una vez y guardarlo. También se descartó el servicio de favicons de Google, para no depender de un tercero ni enviarle los dominios.
+- **Orden de preferencia** (ver `Favicons`): PNG de 96 px o más (el más grande) → SVG → PNG pequeños → .ico → `/favicon.ico` por defecto. Para una tarjeta de 44 dp hace falta nitidez; un .ico de 32 px se vería borroso.
+- **Logo:** se recortó de la imagen original y se le quitó el fondo calculando la transparencia de cada píxel (mezcla del fondo con la tinta negra o con el verde), sin halos en los bordes. En el icono adaptativo el logo ocupa 58 dp de los 108 dp del lienzo, para caber en el círculo seguro de 66 dp que respetan todas las máscaras de los fabricantes.
+
+### Verificación
+| Prueba | Resultado |
+|---|---|
+| Migración real 3→4 en el emulador (instalar encima) | ✅ `user_version` 3 → 4; 6 sitios, historial y análisis intactos; tabla `favicons` creada |
+| ↻ con las 6 webs | ✅ 6 favicons: yeistudio y emekicafes (apple-touch-icon 180 px), dragocafe y cerrajeroeficaz24h (PNG 192 px), keyroncerrajeros y renovaexp (SVG) |
+| Segundo ↻ | ✅ no se vuelven a descargar (tienen menos de 7 días) |
+| Unitarios | ✅ **69/69** (antes 56): `FaviconsTest` 10, más 3 en `ComprobacionTest` |
+| Instrumentados (emulador API 37) | ✅ **19/19**: `MigracionTest` 5 (nuevos 3→4 y 1→4) |
+| Lint | ✅ 0 errores (solo los avisos de versiones nuevas de siempre) |
+| Icono en el cajón de apps y "Acerca de" en claro y oscuro | ✅ |
+
+| Panel con favicons | Acerca de (claro) | Acerca de (oscuro) | Icono de la app |
+|---|---|---|---|
+| ![](capturas/app/sprint15_api37_panel_favicons.png) | ![](capturas/app/sprint15_api37_acerca_logo_claro.png) | ![](capturas/app/sprint15_api37_acerca_logo_oscuro.png) | ![](capturas/app/sprint15_api37_icono_launcher.png) |
+
+### Problemas encontrados en la verificación real
+1. **keyroncerrajeros.es no traía icono.** Su favicon es relativo (`href="favicon.svg"`) y la página no redirige, así que su URL queda sin `/` final: `https://keyroncerrajeros.es`. La clase `URI` de Java une mal esa combinación y daba `https://keyroncerrajeros.esfavicon.svg`. Se añade la `/` cuando la ruta está vacía, con un test para este caso.
+2. **Primera prueba sin iconos:** el toque automático en ↻ cayó fuera del botón porque la lista estaba desplazada, y no se lanzó la comprobación (no era un fallo de la app). Se confirmó con logs temporales, que se quitaron después.
+
+### Cómo explicarlo en la defensa
+- **"¿De dónde saca la app el favicon?"** Del HTML de la web: las etiquetas `<link rel="icon">` y `<link rel="apple-touch-icon">`. Si no hay ninguna, prueba `/favicon.ico`, que es donde lo buscan los navegadores.
+- **"¿Por qué una cuarta tabla y una migración?"** Para que el icono se vea sin conexión y se borre con el sitio. Cambiar el esquema obliga a subir la versión y escribir la migración; nunca `fallbackToDestructiveMigration`, que borraría los sitios del usuario.
+- **"¿Cómo se ve un SVG si Android no lo entiende?"** AndroidSVG lo dibuja en un `Canvas` sobre un `Bitmap` de 96×96 y se guarda como PNG. A partir de ahí todos los iconos son PNG iguales y la tarjeta no distingue el formato original.
+- **"¿Cómo cambia el logo en modo oscuro?"** Hay dos archivos con el mismo nombre en `drawable-nodpi` y `drawable-night-nodpi`; Android elige solo según el modo del sistema, sin código.

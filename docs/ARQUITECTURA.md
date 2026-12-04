@@ -43,14 +43,16 @@ Explica cómo funciona la app por dentro con las clases tal como han quedado en 
 | `ComprobacionDao` (Sprint 11) | `@Dao` | `insertar`, `contarDesde`, `contarRespondidasDesde` (OK o LENTO), `borrarAnterioresA` |
 | `AnalisisEntity` (Sprint 13) | `@Entity(tableName = "analisis")` | Último análisis de salud web. `sitioId` es **clave primaria y foránea** (relación 1-1, CASCADE). Solo datos medidos: stack, hosting, título, descripción, og:image, schema, robots, sitemap, cabeceras de seguridad, http→https, idioma, viewport, imágenes y sin `alt` |
 | `AnalisisDao` (Sprint 13) | `@Dao` | `guardar` (`@Upsert`: inserta o sustituye), `obtener(sitioId)`, `observarTodos(): Flow` |
-| `AppDatabase` | `@Database`, Singleton | `@Volatile` + `synchronized` con doble comprobación, `applicationContext`. **Versión 3**: `MIGRACION_1_2` (Sprint 11, tabla `comprobaciones` e índice) y `MIGRACION_2_3` (Sprint 13, tabla `analisis`); esquemas exportados en `app/schemas/` (1, 2 y 3.json) |
+| `FaviconEntity` / `FaviconDao` (Sprint 15) | `@Entity(tableName = "favicons")` / `@Dao` | Icono de cada web como PNG de 96 px (`png: ByteArray`), `momento` de la descarga. 1-1 con `sitios` (clave primaria y foránea, CASCADE). Es `class` y no `data class` por el `ByteArray`. DAO: `guardar` (`@Upsert`), `momento(sitioId)`, `observarTodos(): Flow` |
+| `AppDatabase` | `@Database`, Singleton | `@Volatile` + `synchronized` con doble comprobación, `applicationContext`. **Versión 4**: `MIGRACION_1_2` (Sprint 11, tabla `comprobaciones` e índice), `MIGRACION_2_3` (Sprint 13, tabla `analisis`) y `MIGRACION_3_4` (Sprint 15, tabla `favicons`); esquemas exportados en `app/schemas/` (1 a 4.json) |
 | `DatosEjemplo` | `RoomDatabase.Callback` | `onCreate` inserta los 6 dominios propios del autor con `ContentValues`, sin métricas (solo la primera vez). Hasta el Sprint 13 eran los 5 sitios de los mockups |
-| `SitioRepository` | Única puerta a los datos | Además del CRUD, `registrarComprobacion(id, resultado)`: en **una transacción** relee el sitio, inserta la comprobación en el historial, purga lo de más de 30 días, recalcula `uptime30d` y guarda la caducidad SSL leída. `contarComprobaciones` para el Detalle |
+| `SitioRepository` | Única puerta a los datos | Además del CRUD, `registrarComprobacion(id, resultado)`: en **una transacción** relee el sitio, inserta la comprobación en el historial, purga lo de más de 30 días, recalcula `uptime30d` y guarda la caducidad SSL leída. `contarComprobaciones` para el Detalle. **Sprint 15:** `favicons` (`Flow<Map<Int, ByteArray>>`), `necesitaFavicon` (no tiene o tiene más de 7 días) y `guardarFavicon` (en transacción, no guarda si el sitio se borró) |
 
 **Para la defensa:**
 - KSP genera en compilación `SitioDao_Impl` y `AppDatabase_Impl` (se ven en `app/build/generated/ksp`). Room valida el SQL de `@Query` al compilar.
 - `Flow` + Room: tras cualquier `INSERT/UPDATE/DELETE` en `sitios`, Room vuelve a ejecutar la consulta y el Flow emite la lista nueva. Por eso nadie recarga a mano.
 - Singleton: abrir la BD es caro y dos instancias podrían pisarse.
+- **Migración 3→4 (Sprint 15):** solo `CREATE TABLE favicons` (copia del `createSql` de `4.json`). `MigracionTest` prueba 3→4 y la cadena completa 1→2→3→4.
 - **Migración 2→3 (Sprint 13):** solo `CREATE TABLE analisis` (copia del `createSql` de `3.json`). No necesita índice: la clave foránea es la clave primaria. `MigracionTest` prueba 2→3 y la cadena 1→2→3 (un usuario que se saltó una versión).
 - **Migración (Sprint 11):** al subir `version` de 1 a 2, Room ve que la BD instalada es la 1 y ejecuta `MIGRACION_1_2` una sola vez. Sin ella la app fallaría al abrir la BD; con `fallbackToDestructiveMigration` se perderían los sitios. `MigracionTest` lo comprueba con `MigrationTestHelper` y los JSON de `app/schemas/`.
 - **Transacción:** `StudioApplication` pasa al repositorio `{ bloque -> database.withTransaction { bloque() } }`. En los tests unitarios la transacción solo ejecuta el bloque, así el repositorio no depende de `AppDatabase`.
@@ -63,6 +65,7 @@ Explica cómo funciona la app por dentro con las clases tal como han quedado en 
 |---|---|
 | `ComprobadorSitio` (interfaz) / `HttpComprobadorSitio` | GET con `HttpURLConnection` dentro de `withContext(Dispatchers.IO)`; mide los ms y clasifica: 5xx o sin respuesta → CAÍDO, > 1 s → LENTO, resto → OK. **Sprint 11:** si es `HttpsURLConnection`, lee `serverCertificates[0].notAfter` (caducidad SSL) sin hacer otra petición. **Sprint 13:** `analizar(url)` es otra petición, aparte de la medición: HTML (máx. 1,5 MB) + `robots.txt` + sitemap (el que anuncie `robots.txt` o `/sitemap.xml`) + `HEAD` a `http://` por **`Socket`** (Android bloquea el *cleartext* en `HttpURLConnection` y no se quiere abrir para toda la app) |
 | `AnalizadorWeb` / `SaludWeb` (Sprint 13) | Lógica pura (sin Android). `AnalizadorWeb`: cabeceras + HTML → `AnalisisEntity`, con huellas de framework y hosting y expresiones regulares. `SaludWeb`: puntos (SEO 45, Seguridad 35, Accesibilidad 20) y lista de `Problema`; lo no comprobado (`null`) ni suma ni es problema |
+| `Favicons` / `RasterizadorIcono` (Sprint 15) | `Favicons` (lógica pura, con tests): lee los `<link rel="icon">` y `apple-touch-icon` del HTML y los ordena (PNG ≥ 96 px → SVG → PNG pequeños → .ico → `/favicon.ico`). `RasterizadorIcono` (Android): convierte el icono a PNG de 96×96 con `BitmapFactory` o, si es SVG, con la librería AndroidSVG. `HttpComprobadorSitio.favicon(url)` prueba hasta 4 candidatos y devuelve el primero válido |
 | `Conectividad` (interfaz) / `ConectividadAndroid` | `callbackFlow` sobre `ConnectivityManager.registerDefaultNetworkCallback`; emite `true/false` y `awaitClose` da de baja el callback |
 
 Son interfaces para poder usar dobles en los tests (`FakeComprobador`, `FakeConectividad`).
@@ -174,13 +177,14 @@ FAB o Drawer → `nuevo_sitio` → cada tecla llama a `onNombreChange…` → `f
 |---|---|---|
 | `androidTest/…/SitioDaoTest` | Instrumentado (emulador) | CRUD real en Room, orden, reactividad del Flow, persistencia en archivo |
 | `androidTest/…/ComprobacionDaoTest` | Instrumentado | Conteos, purga, borrado en cascada, historial por periodo ordenado (Sprint 12) |
-| `androidTest/…/MigracionTest` | Instrumentado | Las migraciones 1→2, 2→3 y 1→2→3 conservan los datos y el esquema coincide con `2.json`/`3.json` |
+| `androidTest/…/MigracionTest` | Instrumentado | Las migraciones 1→2, 2→3, 3→4 y las cadenas 1→2→3 y 1→…→4 conservan los datos y el esquema coincide con `2.json`/`3.json`/`4.json` |
 | `androidTest/…/AnalisisDaoTest` (Sprint 13) | Instrumentado | `@Upsert` deja un solo análisis por sitio (1-1); borrado en cascada |
 | `test/…/ViewModelsTest` | Unitario | Panel (resumen, filtros, reactividad), Detalle (Éxito/Error), Formulario (validar, insertar, editar), Factory |
 | `test/…/ComprobacionTest` | Unitario | Clasificación HTTP, `registrarComprobacion`, solo monitorizados, sin red, caducidad SSL, cálculo y purga del uptime |
 | `test/…/SaludWebTest` (Sprint 13) | Unitario | Analizador con HTML como el de las webs reales (stack, SEO, cabeceras, `alt`), validación de robots/sitemap sin engaños de SPA, sitemap desde robots, respuesta HTTP cruda, puntuación y problemas |
+| `test/…/FaviconsTest` (Sprint 15) | Unitario | Elección del favicon con las etiquetas reales de las 6 webs del autor, rutas relativas (también sin `/` final), descarte de `mask-icon` y `data:`, detección de SVG |
 | `test/…/HistorialTest` (Sprint 12) | Unitario | `ResumenTiempos` (media, mín., máx., sin datos), historial por ventana, `cambiarPeriodo` (y se conserva al recargar), resumen del Panel |
 | `test/…/SitioFormStateTest` | Unitario | Reglas de validación y conversión formulario ↔ entidad |
 | `test/…/FormatosTest` | Unitario | Días hasta caducidad, umbral de 30 días, formatos de hora |
 
-Dobles de prueba: `FakeSitioDao` (lista en memoria con `MutableStateFlow`), `FakeComprobacionDao`, `FakeAnalisisDao`, `FakeComprobador`, `FakeConectividad`, y `MainDispatcherRule` (sustituye `Dispatchers.Main`).
+Dobles de prueba: `FakeSitioDao` (lista en memoria con `MutableStateFlow`), `FakeComprobacionDao`, `FakeAnalisisDao`, `FakeFaviconDao`, `FakeComprobador`, `FakeConectividad`, y `MainDispatcherRule` (sustituye `Dispatchers.Main`).
