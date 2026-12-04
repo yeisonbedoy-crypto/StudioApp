@@ -1,14 +1,10 @@
 package com.yeison.studioapp.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
@@ -21,10 +17,9 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yeison.studioapp.R
@@ -40,7 +35,7 @@ private val destinos = listOf(
 )
 
 /**
- * Contenido del menú lateral (ModalDrawerSheet, fase 6): cabecera de usuario y lista de destinos.
+ * Contenido del menú lateral (ModalDrawerSheet, fase 6): cabecera con el logo y lista de destinos.
  *
  * @param rutaActual ruta visible ahora mismo, para resaltar su elemento.
  * @param onDestino qué hacer al pulsar un elemento (lo decide AppNavHost: cerrar y navegar).
@@ -48,22 +43,14 @@ private val destinos = listOf(
 @Composable
 fun AppDrawer(rutaActual: String?, onDestino: (Ruta) -> Unit) {
     ModalDrawerSheet {
-        // Cabecera: avatar circular con borde (Modifier.clip(CircleShape) + border, fase 1)
+        // Cabecera: logo de la app (Sprint 15; antes, un avatar circular con las iniciales "YB").
+        // Como en "Acerca de", Android elige la versión clara del logo en modo oscuro (drawable-night-nodpi).
         Column(Modifier.padding(24.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.drawer_iniciales),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
+            Image(
+                painter = painterResource(R.drawable.logo_studioapp),
+                contentDescription = stringResource(R.string.cd_logo),
+                modifier = Modifier.height(64.dp)
+            )
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
             Text(

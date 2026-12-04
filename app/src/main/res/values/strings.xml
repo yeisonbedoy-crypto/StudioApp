@@ -2,7 +2,6 @@
     <string name="app_name" translatable="false">StudioApp</string>
 
     <!-- Drawer (menú lateral) -->
-    <string name="drawer_iniciales" translatable="false">YB</string>
     <string name="drawer_nombre" translatable="false">Yeison Bedoya</string>
     <string name="drawer_rol">Freelance · Panel de sitios</string>
     <string name="menu_panel">Panel</string>
