@@ -9,7 +9,7 @@ App Android para freelancers y agencias pequeñas que centraliza el estado de su
 | **Repositorio** | https://github.com/yeisonbedoy-crypto/StudioApp |
 | **Autor** | Yeison Bedoya · 2º DAM · CIFP Villa de Agüimes |
 
-![Panel: mockup UT1 frente a la app en dos emuladores](docs/capturas/comparativas/final_01_panel.png)
+![Panel: mockup UT1 frente a la app en dos emuladores](docs/capturas/comparativas/entrega_01_panel.png)
 
 ---
 
@@ -29,7 +29,9 @@ App Android para freelancers y agencias pequeñas que centraliza el estado de su
 ## 1. Cómo ejecutar
 1. Abrir la carpeta `StudioApp` en Android Studio y esperar a que Gradle sincronice.
 2. Ejecutar la configuración **app** (▶) en un emulador o móvil con **Android 8.0 (API 26) o superior**.
-3. La primera vez la base de datos se crea con **5 sitios de ejemplo** (los mismos de los mockups) para ver la app con contenido.
+3. La primera vez, la base de datos se crea con **los 6 dominios reales del autor** (yeistudio.com, emekicafes.com, dragocafe.es, keyroncerrajeros.es, cerrajeroeficaz24h.com y renovaexp.org). Así la app tiene contenido real desde el principio. Con ↻ se comprueban todos.
+
+> Si Android Studio muestra **"SDK location not found"**, `local.properties` apunta al SDK de otro ordenador (el archivo no está en Git). Hay que corregir la línea `sdk.dir=C\:/Users/<usuario>/AppData/Local/Android/Sdk` y hacer *File → Sync Project with Gradle Files*.
 
 Tests:
 - **Unitarios** (ViewModels, validación, formatos): clic derecho en `app/src/test` → *Run Tests*.
@@ -82,16 +84,58 @@ Tests:
 ## 4. Comparativa Mockup UT1 vs app (dos AVD)
 Emuladores planificados en la UT1: **Pixel 4a · API 26** (versión mínima, pantalla estrecha, navegación de 3 botones) y **Pixel 7 · API 33** (perfil estándar).
 
-### 01 · Lista con semáforo
-![Panel](docs/capturas/comparativas/final_01_panel.png)
+> **Capturas de la versión entregada** (06/12/2026, Sprint 17), con los 6 dominios reales: estas son las que valen para la entrega. Debajo se mantienen las de sprints anteriores como historial de la evolución.
 
-### 02 · Detalle de un sitio caído
-![Detalle](docs/capturas/comparativas/final_02_detalle.png)
+### 01 · Lista con semáforo
+El semáforo es el punto de color en la esquina del favicon, acompañado del texto del estado para lectores de pantalla. El color de los ms también cambia según el estado.
+
+![Panel](docs/capturas/comparativas/entrega_01_panel.png)
+
+![Resumen del Panel](docs/capturas/comparativas/entrega_01b_resumen.png)
+
+### 02 · Detalle de un sitio
+![Detalle](docs/capturas/comparativas/entrega_02_detalle.png)
 
 ### 05 · Modo sin conexión
+Sin red, el Panel muestra el aviso con la antigüedad de la copia guardada en Room, y los botones de comprobar se desactivan.
+
+![Sin conexión](docs/capturas/comparativas/entrega_05b_sin_conexion.png)
+
+### Salud web y "Ver arreglo"
+![Salud web y Ver arreglo](docs/capturas/comparativas/entrega_03_salud_arreglo.png)
+
+### Pantallas añadidas en la UT2 (vista previa, formulario, menú lateral con el logo y Acerca de)
+![Pantallas API 26](docs/capturas/comparativas/entrega_04_pantallas_api26.png)
+
+![Pantallas API 33](docs/capturas/comparativas/entrega_04_pantallas_api33.png)
+
+### Modo oscuro
+![Modo oscuro](docs/capturas/comparativas/entrega_05_oscuro.png)
+
+### Rotación, persistencia e icono
+![Horizontal](docs/capturas/comparativas/entrega_06_horizontal.png)
+
+![Persistencia e icono](docs/capturas/comparativas/entrega_07_persistencia_icono.png)
+
+Todas las capturas sueltas de la entrega: [`docs/capturas/entrega/`](docs/capturas/entrega).
+
+---
+
+#### Historial: capturas de sprints anteriores
+
+<details>
+<summary>Ver la evolución (Sprints 9 a 13)</summary>
+
+### 01 · Lista con semáforo (Sprint 9, diseño inicial)
+![Panel](docs/capturas/comparativas/final_01_panel.png)
+
+### 02 · Detalle de un sitio caído (Sprint 9)
+![Detalle](docs/capturas/comparativas/final_02_detalle.png)
+
+### 05 · Modo sin conexión (Sprint 9)
 ![Sin conexión](docs/capturas/comparativas/final_05_sin_conexion.png)
 
-### Pantallas añadidas en la UT2
+### Pantallas añadidas en la UT2 (Sprint 9)
 ![Formulario, Drawer y Acerca de](docs/capturas/comparativas/final_formulario_drawer.png)
 
 ### Salud web (Sprint 13)
@@ -111,12 +155,14 @@ Primera comprobación en frío (DNS + TLS, "Lento"), segunda en caliente (~0,7 s
 
 ![Proyectos reales](docs/capturas/comparativas/sprint11_datos_reales.png)
 
-### Rotación (horizontal)
+### Rotación (horizontal, Sprint 9)
 | Pixel 4a · API 26 | Pixel 7 · API 33 |
 |---|---|
 | ![](docs/capturas/final/api26_06_panel_horizontal.png) | ![](docs/capturas/final/api33_06_detalle_horizontal.png) |
 
-Todas las capturas: [`docs/capturas/final/`](docs/capturas/final), y las de cada sprint en [`docs/capturas/app/`](docs/capturas/app).
+Capturas del Sprint 9: [`docs/capturas/final/`](docs/capturas/final), y las de cada sprint en [`docs/capturas/app/`](docs/capturas/app).
+
+</details>
 
 ## 5. Arquitectura
 **MVVM por capas.** La interfaz solo pinta el estado y avisa de los eventos. Los ViewModels contienen la lógica y el estado. El repositorio es la única puerta a los datos. **Ningún `@Composable` accede al DAO ni a la base de datos.**
@@ -156,18 +202,27 @@ Explicación detallada de cada clase y de los flujos (CRUD, navegación con par�
 | **2. MVVM y Factory (25 %)** | 3 ViewModels con `StateFlow` (`stateIn`) y `mutableStateOf`, `viewModelScope`, `withContext(Dispatchers.IO)`. `AppViewModelFactory` inyecta repositorio, comprobador y conectividad. La UI nunca toca Room. | `viewmodel/`, `ViewModelsTest` |
 | **3. Navegación (20 %)** | `sealed class Ruta` con rutas simples y `detalle/{sitioId}`, `editar/{sitioId}` y `vista_previa/{sitioId}` (`navArgument` `IntType`, `crearRuta(id)`). `ModalNavigationDrawer` con hamburguesa y corrutinas. Card → detalle por id; `popBackStack()`. | `navigation/` |
 | **4. Compose y fidelidad (20 %)** | `LazyColumn` + `Card` (con `key`), `OutlinedTextField`, `Checkbox`, `Text`, `Scaffold`/`TopAppBar`, `DatePickerDialog`, `FilterChip`, `SegmentedButton`, `Canvas`. Diseño propio (Sprint 12) sobre la estructura de la maqueta UT1, con contrastes WCAG ≥ 4,5:1 en claro y oscuro. **0 textos fijos**: todo en `strings.xml` (con plurales). Sin tamaños rígidos: `weight`, scroll y rejilla adaptable. | `ui/`, `res/values/strings.xml` |
-| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas, 19 tests instrumentados y 76 unitarios en verde, Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
+| **5. Pruebas y entrega (10 %)** | Pruebas en 2 AVD (API 26 y 33) con capturas de la versión final, **19/19 tests instrumentados en los dos AVD** y 76/76 unitarios (06/12/2026), Lint sin errores, código por paquetes, `.gitignore` sin `build`/`.gradle`, historial de commits progresivo (un sprint por rama). | §7, [bitácora](docs/BITACORA.md) |
 
 ## 7. Pruebas
 | Tipo | Qué cubre | Resultado |
 |---|---|---|
 | **Instrumentados** `SitioDaoTest` (7) | CRUD, orden, reactividad del `Flow`, **persistencia** al cerrar y reabrir la BD | ✅ 7/7 en API 26 y ✅ 7/7 en API 33 |
-| **Instrumentados** `ComprobacionDaoTest` (5) + `AnalisisDaoTest` (2) + `MigracionTest` (5) · Sprints 11-15 | Conteos del historial, purga de 30 días, borrado en **cascada**, historial por periodo, análisis 1-1 con `@Upsert`, **migraciones 1→2, 2→3, 3→4, 1→2→3 y 1→…→4** conservando los datos | ✅ 10/10 en API 33 (hasta el Sprint 13) · ✅ 19/19 en total en API 37 (Sprint 15) |
-| **Unitarios** (76) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP, modo sin conexión, **SSL y uptime**, historial por periodo, media/mín./máx., resumen del Panel, **analizador y puntuación de salud web**, **elección y renovación del favicon**, **generación del arreglo de cabeceras** | ✅ 76/76 |
+| **Instrumentados** `ComprobacionDaoTest` (5) + `AnalisisDaoTest` (2) + `MigracionTest` (5) · Sprints 11-15 | Conteos del historial, purga de 30 días, borrado en **cascada**, historial por periodo, análisis 1-1 con `@Upsert`, **migraciones 1→2, 2→3, 3→4, 1→2→3 y 1→…→4** conservando los datos | ✅ 12/12 en API 26 y ✅ 12/12 en API 33 |
+| **Total instrumentados** (versión entregada, 06/12/2026) | Los 19 tests de las 4 clases | ✅ **19/19 en API 26** y ✅ **19/19 en API 33** |
+| **Unitarios** (76) | ViewModels con DAO falso, Factory, validación del formulario, formatos de fecha, comprobación HTTP, modo sin conexión, **SSL y uptime**, historial por periodo, media/mín./máx., resumen del Panel, **analizador y puntuación de salud web**, **elección y renovación del favicon**, **generación del arreglo de cabeceras** | ✅ 76/76 (06/12/2026) |
 | **Manuales en emulador** (protocolo P1–P14) | Arranque, alta, validación, Checkbox, favorito, detalle por id, edición, borrado, persistencia tras forzar el cierre, rotación, Drawer, atrás, comprobación real, sin conexión | ✅ (tabla completa en la [bitácora, Sprint 9](docs/BITACORA.md)) |
 | **Android Lint** | Recursos, textos, accesibilidad | ✅ 0 errores |
 
-| Tests API 26 | Tests API 33 | ViewModels |
+**Versión entregada (Sprint 17):**
+
+![Tests instrumentados en API 26 y API 33](docs/capturas/tests/sprint17_instrumentados_api26_api33.png)
+
+![Tests unitarios](docs/capturas/tests/sprint17_unitarios.png)
+
+Evidencias de sprints anteriores:
+
+| Tests API 26 (Sprint 9) | Tests API 33 (Sprint 1) | ViewModels (Sprint 2) |
 |---|---|---|
 | ![](docs/capturas/tests/sprint9_SitioDaoTest_api26.png) | ![](docs/capturas/tests/sprint1_SitioDaoTest_api33.png) | ![](docs/capturas/tests/sprint2_ViewModelsTest.png) |
 
@@ -210,6 +265,7 @@ Trabajo **incremental por sprints, de abajo arriba** (datos → lógica → nave
 | 14 | Precarga de los 6 dominios propios en lugar de los sitios de los mockups | ✅ |
 | 15 | Favicons en las tarjetas (tabla 1-1 y migración 3→4) y logo de la app | ✅ 69 unitarios + 19 instrumentados |
 | 16 | "Copiar arreglo" de las cabeceras de seguridad | ✅ 76 unitarios |
+| 17 | Entrega: pruebas finales y capturas de la versión entregada en los 2 AVD | ✅ 76/76 unitarios + 19/19 instrumentados en API 26 y API 33 |
 
 | Documento | Contenido |
 |---|---|

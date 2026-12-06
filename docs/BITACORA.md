@@ -1233,3 +1233,49 @@ Es también el **primer paso hacia automatizar el mantenimiento**, la evolución
 - **"¿Por qué no se genera la Content-Security-Policy?"** Porque depende de los recursos de cada web; una genérica puede romperla. La app prefiere un arreglo parcial seguro a uno completo que rompa la web.
 - **"¿Cómo sabe en qué formato dárselo?"** Por el hosting detectado en el análisis (cabeceras `x-vercel-id`, `x-nf-request-id`…): cada plataforma configura las cabeceras en un archivo distinto.
 - **"¿Cómo se comprueba que el arreglo funcionó?"** Tras publicar, "Reintentar" vuelve a analizar la web: el problema desaparece y la nota sube (keyron: de 75 a 95).
+
+---
+
+## Sprint 17 · Entrega: pruebas finales y capturas de la versión entregada
+
+**Fecha:** 2026-12-06 · **Rama:** `sprint/17-entrega` · **Equipo:** portátil (proyecto en `E:`, AVD `Pixel_API33` y `Pixel_Small_API26`)
+
+### Por qué
+El código estaba terminado desde el Sprint 16, pero las evidencias de la entrega se habían quedado atrás:
+- Las capturas del README eran del **Sprint 9**: diseño inicial y sitios de los mockups. No enseñaban el rediseño, la Salud web, los favicons, el logo ni "Ver arreglo".
+- En **API 26** solo se habían pasado los 7 tests de `SitioDaoTest`. Los de `ComprobacionDaoTest`, `AnalisisDaoTest` y `MigracionTest`, y las migraciones 3→4, solo se habían probado en API 33 y API 37.
+
+La rúbrica pide pruebas y capturas **en 2 AVD como mínimo** (criterio 5), así que este sprint cierra ese hueco sin tocar el código de la app.
+
+### Problemas al empezar
+| Problema | Causa | Solución |
+|---|---|---|
+| Android Studio: **"SDK location not found"** | `local.properties` (fuera de Git) apuntaba al SDK del PC nuevo (`C:\Users\Usuario\…`), el último que abrió el proyecto del disco externo | `sdk.dir=C\:/Users/yeiso/AppData/Local/Android/Sdk`. Lint exige escapar los dos puntos (`C\:`); si no, da un error `PropertyEscape`. Apuntado en la chuleta de `ESTADO.md` y en el README §1 |
+| Emuladores bloqueados | El **Pixel 9 API 37** de Android Studio ocupaba 5,8 GB de RAM y dejaba ~2 GB libres | El autor lo cerró. Los AVD se arrancaron **de uno en uno** y en frío |
+| API 26 se quedaba trabado (0 tests ejecutados) | Poca RAM para el AVD (2 GB) | `Pixel_Small_API26` subido a **3 GB de RAM, 512 MB de heap y GPU del host** (copia en `config.ini.bak-sprint17`). Tras el cambio arranca en frío en 50 s |
+| `INSTALL_FAILED_ALREADY_EXISTS` en API 26 | Paquete de test de una pasada anterior | `adb uninstall com.yeison.studioapp.test` y `… studioapp` antes de los tests |
+
+### Verificación
+| Prueba | Resultado |
+|---|---|
+| Compilación + Lint | ✅ `assembleDebug` y `lintDebug`: 0 errores |
+| Unitarios (copia en ruta ASCII) | ✅ **76/76** |
+| Instrumentados **API 26** (Pixel 4a, Android 8.0) | ✅ **19/19**: `SitioDaoTest` 7, `ComprobacionDaoTest` 5, `MigracionTest` 5 (1→2, 2→3, 3→4, 1→3, 1→4), `AnalisisDaoTest` 2 |
+| Instrumentados **API 33** (Pixel 7, Android 13) | ✅ **19/19** |
+| Recorrido en los 2 AVD con los 6 dominios reales | ✅ Panel, comprobación ↻, Detalle con gráfica, Salud web, "Ver arreglo", Vista previa, formulario, menú lateral con el logo, Acerca de, horizontal, persistencia tras `force-stop`, icono en el cajón de apps |
+| Modo oscuro (API 33) | ✅ Panel, tarjetas, Detalle y menú (logo en versión clara) |
+| Sin conexión (API 33, `svc wifi/data disable`) | ✅ Aviso "Sin conexión. Mostramos la última copia guardada…", ↻ y "Reintentar" desactivados, datos desde Room |
+
+![Tests instrumentados en los 2 AVD](capturas/tests/sprint17_instrumentados_api26_api33.png)
+
+![Panel final en los 2 AVD frente al mockup](capturas/comparativas/entrega_01_panel.png)
+
+Comparativas nuevas en `capturas/comparativas/entrega_*.png`, y las capturas sueltas (29) en `capturas/entrega/`. El README §4 enseña ahora las de la versión entregada; las de los Sprints 9-13 quedan en un desplegable como historial.
+
+### Observación
+- **Vista previa de yeistudio.com en API 26:** muestra otra sección de la web ("Tu negocio, conectado y medible…", el producto NFC) en lugar del hero del portfolio que sale en API 33. Con `curl` se comprobó que el servidor envía **el mismo HTML** con el *user agent* de Android 8 y con el de Android 13, así que la diferencia la produce el JavaScript de la web al ejecutarse en el WebView antiguo de Android 8. La app y su WebView hacen lo mismo en las dos versiones. Si se quiere que se vea igual, el arreglo va en la web, no en la app.
+- **Los ms del emulador no son los reales** (ya documentado): 700-1200 ms en frío y 110-130 ms en caliente.
+
+### Cómo explicarlo en la defensa
+- **"¿En qué dispositivos lo has probado?"** En Pixel 4a con API 26, la versión mínima de la app, pantalla estrecha y navegación de 3 botones, y en Pixel 7 con API 33. Los 19 tests instrumentados pasan en los dos, y la tabla de pruebas del README tiene capturas de ambos.
+- **"¿Qué prueban los tests instrumentados?"** Que Room funciona en un Android real: CRUD, que el `Flow` emite tras cada cambio, que los datos siguen al cerrar y reabrir la BD, el borrado en cascada y que cada migración conserva los datos (`MigrationTestHelper`).
