@@ -9,13 +9,15 @@
 
 | | |
 |---|---|
-| **Fecha** | 2026-12-04 |
-| **Qué se hizo** | Primera sesión en el **PC nuevo**. **Sprint 14:** la app precarga los **6 dominios propios** en lugar de los sitios de los mockups. **Sprint 15:** **favicon** de cada web en su tarjeta (tabla `favicons` 1-1, migración 3→4, SVG con AndroidSVG) con el semáforo en la esquina, y **logo "S.App"** como icono de la app, en "Acerca de" y en el menú lateral (versión clara en modo oscuro). **Sprint 16:** botón **"Ver arreglo"** en la Salud web, que genera y copia el `vercel.json` con las cabeceras de seguridad que faltan (sin CSP). Se habló de cómo **automatizar el mantenimiento** (PR + preview de Vercel, MCP): queda en "Ideas" |
-| **Equipo** | El proyecto está en `D:\2º-año\PGL\…\StudioApp` (antes en `E:`). Git daba *dubious ownership* → arreglado con `safe.directory` global. Gradle necesita `-Dorg.gradle.java.home=…` y, si falla con `jlink`, `./gradlew --stop` antes (ver chuleta) |
-| **Rama actual** | `main`, sincronizada con `origin`. Ramas de hoy: `sprint/14-datos-propios`, `sprint/15-favicons-y-logo`, `fix/15-logo-menu`, `sprint/16-copiar-arreglo` (todas fusionadas con `--no-ff` y subidas) |
-| **Último commit** | `docs: cierre de la sesión del 04/12` |
-| **Emulador** | En este PC **no están** `Pixel_API33` ni `Pixel_Small_API26`; hay `Pixel_10`, `Pixel_9a` y `Small_Phone`. Se usó uno con **API 37**, que **no trae `sqlite3`**. Su BD está en **versión 4** (migrada de verdad desde la 3), con los 6 dominios, su análisis y sus 6 favicons. Quedó **abierto** al cerrar la sesión |
-| **Pendiente de respuesta** | ¿Las 6 webs están en GitHub conectadas a Vercel por Git? ¿Alguna clonada en este PC? ¿Fecha de entrega en Moodle? (para planificar la automatización y saber cuándo congelar el código) |
+| **Fecha** | 2026-12-06 |
+| **Qué se hizo** | **Sprint 17 · Entrega**, en el **portátil**. Arreglado "SDK location not found" (`local.properties` del otro PC). **19/19 tests instrumentados en API 26 y en API 33**, 76/76 unitarios, Lint 0 errores. Capturas de la versión entregada en los 2 AVD: claro, oscuro, horizontal, sin conexión, Salud web, "Ver arreglo", Vista previa, logo e icono. Comparativas nuevas en el README (§4) e informes de tests (§7). **El código y la documentación quedan listos para entregar** |
+| **Emulador** | `Pixel_Small_API26` subido a **3 GB de RAM** (copia en `config.ini.bak-sprint17`). Para que no se bloqueen: **cerrar el AVD de API 37** de Android Studio (ocupa 5,8 GB) y arrancar los AVD **de uno en uno** |
+| **Sesión anterior (04/12)** | Primera sesión en el **PC nuevo**. **Sprint 14:** la app precarga los **6 dominios propios** en lugar de los sitios de los mockups. **Sprint 15:** **favicon** de cada web en su tarjeta (tabla `favicons` 1-1, migración 3→4, SVG con AndroidSVG) con el semáforo en la esquina, y **logo "S.App"** como icono de la app, en "Acerca de" y en el menú lateral (versión clara en modo oscuro). **Sprint 16:** botón **"Ver arreglo"** en la Salud web, que genera y copia el `vercel.json` con las cabeceras de seguridad que faltan (sin CSP). Se habló de cómo **automatizar el mantenimiento** (PR + preview de Vercel, MCP): queda en "Ideas" |
+| **Equipo** | El disco externo viaja entre dos ordenadores: en el **portátil** (usuario `yeiso`) es `E:`; en el **PC nuevo** (usuario `Usuario`) fue `D:`. Al cambiar de equipo, revisar `sdk.dir` en `local.properties` (ver chuleta). Git daba *dubious ownership* → arreglado con `safe.directory` global. Gradle necesita `-Dorg.gradle.java.home=…` y, si falla con `jlink`, `./gradlew --stop` antes (ver chuleta) |
+| **Rama actual** | `main`, sincronizada con `origin`. Rama de hoy: `sprint/17-entrega` (fusionada con `--no-ff` y subida) |
+| **Último commit** | `merge: Sprint 17 · entrega` |
+| **Emulador del PC nuevo (04/12)** | Allí **no están** `Pixel_API33` ni `Pixel_Small_API26`; hay `Pixel_10`, `Pixel_9a` y `Small_Phone` (API 37, **sin `sqlite3`**). Los dos AVD de la entrega están **en el portátil** |
+| **Pendiente de respuesta** | **Fecha de entrega en Moodle.** ¿Las 6 webs están en GitHub conectadas a Vercel por Git? (solo para las mejoras futuras) |
 
 ---
 
@@ -23,13 +25,14 @@
 
 | Indicador | Valor |
 |---|---|
-| Sprints terminados | 0–16 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`) |
+| Sprints terminados | 0–17 (cada uno en su rama `sprint/N-nombre`, fusionado con `--no-ff`). **Listo para entregar** |
 | Base de datos | Room **versión 4**: `sitios` + `comprobaciones` (1-N) + `analisis` (1-1) + `favicons` (1-1), todas con CASCADE. Esquemas en `app/schemas/` |
-| Tests unitarios | ✅ 76/76 (ejecutados en una copia en ruta ASCII) |
-| Tests instrumentados | ✅ 19/19 en API 37 (Sprint 15) · 17/17 en API 33 (Sprint 13) · ⚠️ en API 26 solo están pasados los 7 de `SitioDaoTest` (Sprint 9) |
+| Tests unitarios | ✅ 76/76 el 06/12 (ejecutados en una copia en ruta ASCII) |
+| Tests instrumentados | ✅ **19/19 en API 26 y 19/19 en API 33** (06/12, Sprint 17) · 19/19 en API 37 (Sprint 15) |
+| Capturas de la entrega | ✅ `docs/capturas/entrega/` (29 sueltas) y `docs/capturas/comparativas/entrega_*.png` (10 comparativas), en el README §4 |
 | Librerías añadidas | AndroidSVG 1.4 (Sprint 15, solo para dibujar los favicons SVG) |
 | Lint | ✅ 0 errores (avisos de versiones nuevas: decisión de no actualizar) |
-| Documentación | README, BITACORA (sprints 0–16), ARQUITECTURA, AI_LOG al día |
+| Documentación | README, BITACORA (sprints 0–17), ARQUITECTURA, AI_LOG al día |
 | Datos iniciales | `DatosEjemplo` precarga los 6 dominios propios (Sprint 14). Los sitios de los mockups ya no se cargan |
 | Diseño | Skill UI/UX Pro Max (`python .claude/skills/ui-ux-pro-max/scripts/search.py "<consulta>" --stack jetpack-compose`); referencias en `docs/capturas/referencias/` |
 | Repo | https://github.com/yeisonbedoy-crypto/StudioApp |
@@ -51,18 +54,19 @@
 
 ## Próximos pasos (por orden)
 
-0. **Yeison arregla sus webs con lo que señala la Salud web:**
-   - **Cabeceras de seguridad** en yeistudio, emekicafes, dragocafe, keyroncerrajeros y cerrajeroeficaz24h: Detalle → Salud web → **Ver arreglo** → Copiar → pegar en `vercel.json` → push → **Reintentar** (la seguridad debe subir a 30/35). La CSP, a mano y probándola antes en la preview de Vercel.
-   - **SEO completo de dragocafe.es** (nota 25) y **`alt` en las 16 imágenes de emekicafes.com**.
-0. **(Sprint 15) Yeison revisa los favicons y el logo** en el emulador. Posible ajuste: favicon también en la cabecera del Detalle. *(El logo del menú lateral ya está hecho: rama `fix/15-logo-menu`.)*
-0. **(Sprint 12) Yeison revisa el rediseño** en el emulador (Panel, Detalle, Vista previa, modo oscuro) y dice qué ajustar. Ideas posibles: barras del resumen en escala relativa, un `PullToRefresh`, animación de entrada de las fichas.
-1. **Pasar en API 26 los tests instrumentados nuevos** (`ComprobacionDaoTest`, `AnalisisDaoTest` y `MigracionTest` con 5 tests) y **hacer las capturas del rediseño en API 26** (pantalla pequeña: comprobar que la rejilla 2×2 y el título caben). Así la tabla de pruebas queda completa en los 2 AVD. **En el PC nuevo no existen esos AVD: hay que crear uno con API 26 desde el Device Manager.** *(Antes: `adb uninstall com.yeison.studioapp`, ver "Trucos".)*
-2. **Decisiones pendientes de Yeison:**
-   - [ ] ¿Añadir la **BottomBar** "Sitios · Avisos · Ajustes" de la maqueta HTML? Ahora solo hay Drawer, justificado en el README.
-   - [ ] ¿Mover el proyecto a una **ruta sin tildes ni `º`** (p. ej. `E:\PGL\StudioApp`)? Arreglaría los tests unitarios dentro de Android Studio.
-   - [ ] ¿Hacer más mejoras antes de entregar (ver "Ideas") o congelar el código?
-3. **Revisar el código y ensayar la defensa:** `docs/ARQUITECTURA.md`, las secciones "Cómo explicarlo en la defensa" de la bitácora (sobre todo Sprints 1, 2, 3 y 11) y las preguntas de `CONTEXTO_PROYECTO.md` §19.
-4. **Entrega en Moodle:** enlace al repo o zip limpio (`File > Export > Export to Zip File…`). **Ningún commit después de la hora de cierre.** *(Apuntar aquí la fecha límite cuando se sepa: ________)*
+> **Código congelado desde el 06/12 (Sprint 17).** Lo que queda **no toca el repositorio**, salvo que Yeison decida otra cosa.
+
+1. **Ensayar la defensa oral** (lo más importante: sin ella la práctica no se supera aunque compile). Material: `docs/ARQUITECTURA.md`, los apartados "Cómo explicarlo en la defensa" de la bitácora (sobre todo los Sprints 1 Room, 2 Factory, 3 navegación con parámetros y 11 migraciones) y las preguntas de `CONTEXTO_PROYECTO.md` §19. Ensayar en voz alta: la Factory, cómo viaja el `sitioId` en la `sealed class Ruta`, y el DAO con `Flow`.
+2. **Entrega en Moodle:** enlace al repo (https://github.com/yeisonbedoy-crypto/StudioApp) o zip limpio (`File > Export > Export to Zip File…`, sin `build` ni `.gradle`). **Ningún commit después de la hora de cierre.** *(Fecha límite: ________)*
+3. **Antes de enviar**, en Android Studio: `Build > Clean Project` y luego ▶ en un emulador, para confirmar que arranca en limpio (norma de la nota máxima 3).
+
+### Decisiones que se quedan como están (justificadas en el README)
+- **BottomBar** de la maqueta: no se añade; la navegación es con Drawer (justificado en el README).
+- **Ruta con tildes y `º`:** no se mueve el proyecto; los tests unitarios se ejecutan en una copia ASCII (documentado).
+
+### Fuera de la entrega (cuando Yeison quiera)
+- Arreglar sus webs con lo que señala la Salud web: **cabeceras de seguridad** con "Ver arreglo" → `vercel.json` (yeistudio, emekicafes, dragocafe, keyroncerrajeros, cerrajeroeficaz24h); **SEO de dragocafe.es** (25/100); **`alt` en las 16 imágenes de emekicafes.com**.
+- La Vista previa de yeistudio.com en API 26 muestra otra sección de la web (el JavaScript de la web en el WebView de Android 8; ver bitácora, Sprint 17).
 
 ### Ideas para más adelante (no comprometidas)
 - Comprobación automática cada X minutos con **WorkManager** + notificación si un sitio cae (abriría el mockup 03, permiso de notificaciones).
@@ -136,3 +140,4 @@ Tareas útiles: `installDebug`, `connectedDebugAndroidTest`, `lintDebug`, `testD
 | 2026-12-04 | Sprint 14 · Precarga de los proyectos propios | Nuevo PC (proyecto en `D:`, `safe.directory`); los 6 dominios se precargan en lugar de los sitios de los mockups |
 | 2026-12-04 | Sprint 15 · Favicons y logo | Tabla `favicons` + migración 3→4, AndroidSVG, semáforo en la esquina del favicon, icono adaptativo y logo en "Acerca de"; fallo de `URI.resolve` sin `/` corregido |
 | 2026-12-04 | Sprint 16 · Copiar arreglo | Ideas de automatización (PR, MCP) documentadas; botón "Ver arreglo" con `vercel.json` de las cabeceras seguras |
+| 2026-12-06 | Sprint 17 · Entrega | Portátil: arreglado `sdk.dir`; AVD API 26 a 3 GB; 19/19 instrumentados en API 26 y API 33, 76/76 unitarios; capturas y comparativas de la versión final; README, bitácora y AI_LOG al día. **Listo para entregar** |
